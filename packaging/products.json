@@ -128,6 +128,7 @@
       "paths": [
         "src/Hub",
         "ts/apps/hub",
+        "ts/packages/sync",
         "build/icons/codestead-hub.*",
         "build/catalog-signing.pub.pem",
         "ts/packages/common",
@@ -146,6 +147,7 @@
       "own": [
         "src/Hub",
         "ts/apps/hub",
+        "ts/packages/sync",
         "build/icons/codestead-hub.*",
         "build/catalog-signing.pub.pem"
       ],
@@ -167,6 +169,7 @@
         "ts/packages/learning/src/OutlinePart.ts",
         "ts/packages/learning/src/Reference.ts",
         "ts/apps/hub/test",
+        "ts/packages/sync/test",
         "ts/apps/hub/e2e",
         "ts/apps/hub/vitest.e2e.config.ts",
         "ts/packages/common/test",
