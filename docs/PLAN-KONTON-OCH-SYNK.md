@@ -1,6 +1,7 @@
 # Plan: konto med e-post och synk av framsteg (Supabase)
 
-Status: etapp 1 (sammanslagning och synkmotor i `ts/packages/sync`) är byggd. Skrivet 2026-11-27.
+Status: etapp 1 (sammanslagning och synkmotor i `ts/packages/sync`) och etapp 2 (databasen i `supabase/`) är byggda.
+Skrivet 2026-11-27, etapp 2 2026-11-30.
 
 ## Mål
 
@@ -71,6 +72,8 @@ Sammanslagningen är rena funktioner utan nät, och det är där testerna läggs
 
 En enda tabell räcker:
 
+Hela schemat finns i `supabase/migrations/20261130120000_documents.sql`. I korthet:
+
 ```sql
 create table public.documents (
   user_id    uuid        not null references auth.users on delete cascade,
@@ -82,18 +85,22 @@ create table public.documents (
   updated_at timestamptz not null default now(),
   primary key (user_id, tool, name)
 );
-alter table public.documents enable row level security;
-create policy "own rows" on public.documents
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- RLS: eleven läser bara sina egna rader. Ingen får skriva direkt i tabellen, bara genom funktionerna nedan.
 ```
 
 - **Skrivning med versionskontroll:** en funktion `put_document(tool, name, content, expected_revision)` skriver
   bara om `revision` fortfarande är den hubben läste. Annars hämtar hubben den nya versionen, slår ihop och försöker
   igen. Då kan två datorer aldrig skriva över varandra.
-- **Gränser:** högst cirka 1 MB per dokument, och bara kända värden på `tool` och mönstret för `name`
-  (kontrolleras i funktionen).
-- **Radera konto:** en Edge Function `delete-account` tar bort användaren. Raderna försvinner med `on delete cascade`.
-- Migreringarna läggs i `supabase/migrations/` i repot, så att databasen går att återskapa.
+- **Gränser:** högst 1 MB per dokument, högst 2000 dokument per elev, bara kända värden på `tool` och samma
+  mönster för `name` som `FileStorage` tillåter (kontrolleras i tabellen).
+- **Radera konto:** funktionen `delete_account()` tar bort den inloggade eleven ur `auth.users`. Raderna försvinner
+  med `on delete cascade`. Det blev en databasfunktion i stället för en Edge Function: den testas tillsammans med
+  resten av databasen och behöver ingen `service_role`-nyckel.
+- Migreringarna ligger i `supabase/migrations/` i repot, så att databasen går att återskapa.
+- **Tester:** `supabase/tests/documents.test.sql` (pgTAP) kör som två elever, som anonym och utan inloggning.
+  CI-jobbet Supabase startar en lokal databas (`supabase db start`) och kör dem (`supabase test db`).
+- `supabase/config.toml` beskriver den lokala uppsättningen: inloggning med sexsiffrig kod som gäller i 15 minuter,
+  och mejlmallen `supabase/templates/code.html`. Lokalt hamnar mejlen i Inbucket (http://localhost:54324).
 
 ## Säkerhet och GDPR
 
@@ -124,7 +131,8 @@ create policy "own rows" on public.documents
   - `merge/LearningStateMerge.ts`: sammanslagningen ovan.
   - `merge/WholeFileMerge.ts`: senast ändrad vinner, med säkerhetskopia.
   - `SyncEngine.ts`: går igenom varje verktygs filer, läser basen, hämtar, slår ihop, skriver och laddar upp.
-  - `SyncBackend.ts`: ett gränssnitt med två implementationer, `MemoryBackend` för tester och `SupabaseBackend`.
+  - `SyncBackend.ts`: ett gränssnitt med två implementationer, `MemoryBackend` för tester och `SupabaseBackend`
+    (kommer i etapp 3).
   - Basen sparas i `%LOCALAPPDATA%\Codestead\sync\<verktyg>\<namn>.base.json`, skild från verktygens mappar.
 - **Hubben:**
   - `src/core/Account.ts`: inloggning, utloggning och sparad session.
@@ -139,8 +147,8 @@ create policy "own rows" on public.documents
 
 1. **Sammanslagning och synkmotor** i `packages/sync`, med `MemoryBackend` och enhetstester. Inget nät och inget
    gränssnitt.
-2. **Supabase:** migreringar, RLS, `put_document` och `delete-account`, plus ett skript som testar mot ett lokalt
-   Supabase (`supabase start`).
+2. **Supabase:** migreringar, RLS, `put_document` och `delete_account`, plus pgTAP-tester som CI kör mot en lokal
+   databas.
 3. **Inloggning i hubben:** `Account.ts`, kontovyn och sparad session, bakom en inställning som är avstängd som
    standard.
 4. **Synk i hubben:** utlösare, statusikon och rutan efter första synken, med end-to-end-test mot `MemoryBackend`.
@@ -150,6 +158,9 @@ create policy "own rows" on public.documents
 
 - Skapa ett Supabase-projekt i en EU-region och ge mig projektets URL och `anon`-nyckel. Lägg dem som CI-variabler,
   inte i koden.
+- Lägga in databasen i projektet: `supabase link --project-ref <ref>` och sedan `supabase db push` från repots rot.
+  Under Authentication behöver kodlängden vara 6 och mejlmallarna för Magic Link och Confirm signup ha samma
+  innehåll som `supabase/templates/code.html`.
 - Välja en e-posttjänst och en avsändardomän för skarp drift. Supabases egna utskick räcker under utvecklingen.
 - Godkänna integritetspolicyns text och bestämma vilken kontaktadress som ska stå där.
 

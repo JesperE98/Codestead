@@ -70,6 +70,19 @@ jobs:
       - run: npm ci
       - run: npx vitest run packages/gp-course/test/TaskTests.test.ts
 
+  # The database for accounts and sync (supabase/): the migrations applied to a local Supabase database in Docker and
+  # its pgTAP tests (supabase/tests) run against it – row level security, put_document and delete_account.
+  supabase:
+    name: Supabase
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase db start
+      - run: supabase test db
+
   # Each app built and driven in its real Electron window (npm run test:e2e in ts/apps/<app>; the tests start their own
   # Xvfb). Electron's sandbox needs its setuid helper here: Ubuntu's AppArmor rule stops the user namespaces it would
   # use otherwise (the native packages make the helper setuid root the same way, packaging/ts/postinstall.sh).
