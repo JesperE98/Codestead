@@ -102,5 +102,13 @@
   "account.problemRate": "Too many codes were sent. Wait a little and try again.",
   "account.problemOffline": "Could not reach the server. Check your connection and try again.",
   "account.problemSignedOut": "You have been signed out. Sign in again.",
-  "account.failed": "Something went wrong: {error}"
+  "account.failed": "Something went wrong: {error}",
+  "sync.never": "Not synced yet.",
+  "sync.lastSynced": "Last synced {time}.",
+  "sync.syncing": "Syncing …",
+  "sync.offline": "No connection. Your progress is synced when you are online again.",
+  "sync.failed": "Some files could not be synced. The hub tries again later.",
+  "sync.now": "Sync now",
+  "sync.noticeTitle": "Your progress is here",
+  "sync.noticeText": "Your progress from your other computers has been fetched. You will see it the next time you open a tool."
 }

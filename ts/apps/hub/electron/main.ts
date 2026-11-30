@@ -1,10 +1,11 @@
 import { type ChildProcess } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { appSelfUpdate, detectNativeInstall, electronGet, launcherOf, type NativeInstall, runVelopackHooks, serveSelfUpdate } from "@codestead/ui/electron-main";
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, shell } from "electron";
 import iconData from "../../../../src/Hub/Codestead.Hub/Assets/icon.png?inline";
-import { SupabaseAuth, type SupabaseConfig, SupabaseHttp } from "@codestead/sync";
+import { SupabaseAuth, SupabaseBackend, type SupabaseConfig, SupabaseHttp } from "@codestead/sync";
+import { NodeFolder } from "@codestead/sync/node";
 import { Account, AccountError, type AccountStatus } from "../src/core/Account.js";
 import { Catalog } from "../src/core/Catalog.js";
 import { CatalogClient } from "../src/core/CatalogClient.js";
@@ -12,6 +13,7 @@ import { CatalogVerifier } from "../src/core/CatalogVerifier.js";
 import { Autostart } from "../src/core/Autostart.js";
 import { messageOf } from "../src/core/Errors.js";
 import { fetchHttpClient } from "../src/core/Http.js";
+import { HubSync } from "../src/core/HubSync.js";
 import { Platform } from "../src/core/Platform.js";
 import { isSafeId } from "../src/core/SafeId.js";
 import { enableSandbox, processSandboxEnvironment, sandboxStatus } from "../src/core/SandboxProfile.js";
@@ -69,6 +71,8 @@ const supabase = options.smokeTest ? null : supabaseConfig();
 const accountsOffered = supabase !== null && process.env.CODESTEAD_HUB_ACCOUNTS === "1";
 /** The student's account (made once the app is ready: safeStorage needs it). */
 let account: Account | null = null;
+/** Syncing the tools' files for the signed-in student (core/HubSync.ts), with the account. */
+let hubSync: HubSync | null = null;
 
 /** The last catalog loaded: installs use its packages (C# installs from the catalog the window shows). */
 let catalog: Catalog | null = null;
@@ -79,6 +83,14 @@ let closeToTray = false;
 let instance: SingleInstance | null = null;
 /** The tools started from the hub that still run. */
 const running = new Map<number, ChildProcess>();
+/** How many of each tool run (the sync leaves them alone). */
+const runningTools = new Map<string, number>();
+
+/** Where the sync keeps a student's bases and backups for a tool: <data root>/sync/<user id>/<tool>/. */
+function syncFolder(userId: string, ...parts: string[]): string {
+  if (!/^[A-Za-z0-9-]{1,64}$/.test(userId)) throw new Error(`Not a user id: ${userId}`);
+  return join(dataRoot, "sync", userId, ...parts);
+}
 /** Installed as a .deb/.rpm/Arch package (asked of the package manager before the window asks about updates). */
 let nativeInstall: NativeInstall | null = null;
 
@@ -305,10 +317,19 @@ function registerIpc(): void {
   ipcMain.handle(Ipc.uninstall, (_e, toolId: string) => outcome(async () => (await store.uninstall(toolId), null)));
   ipcMain.handle(Ipc.launch, (e, call: number, toolId: string) =>
     outcome(async () => {
+      // The progress from other computers first (not for long: a slow network must not stop the tool).
+      await hubSync?.beforeLaunch(toolId);
       const child = await store.launch(toolId, []);
       running.set(call, child);
+      runningTools.set(toolId, (runningTools.get(toolId) ?? 0) + 1);
       child.once("exit", () => {
         running.delete(call);
+        const left = (runningTools.get(toolId) ?? 1) - 1;
+        if (left > 0) runningTools.set(toolId, left);
+        else {
+          runningTools.delete(toolId);
+          hubSync?.afterExit(toolId);
+        }
         if (!e.sender.isDestroyed()) e.sender.send(Ipc.exited, call);
       });
       return null;
@@ -370,12 +391,37 @@ function registerIpc(): void {
   };
   ipcMain.handle(Ipc.accountStatus, () => account?.status ?? signedOut);
   ipcMain.handle(Ipc.accountSendCode, (_e, email: unknown) => accountOutcome(async (a) => (await a.sendCode(String(email)), null)));
-  ipcMain.handle(Ipc.accountVerifyCode, (_e, email: unknown, code: unknown) => accountOutcome((a) => a.verifyCode(String(email), String(code))));
+  ipcMain.handle(Ipc.accountVerifyCode, (_e, email: unknown, code: unknown) =>
+    accountOutcome(async (a) => {
+      const status = await a.verifyCode(String(email), String(code));
+      void hubSync?.signedInChanged();
+      return status;
+    }),
+  );
   ipcMain.handle(Ipc.accountSignOut, async () => {
     await account?.signOut();
+    void hubSync?.signedInChanged();
     return account?.status ?? signedOut;
   });
-  ipcMain.handle(Ipc.accountDelete, () => accountOutcome(async (a) => (await a.deleteAccount(), a.status)));
+  ipcMain.handle(Ipc.accountDelete, () =>
+    accountOutcome(async (a) => {
+      const userId = a.userId;
+      await a.deleteAccount();
+      // The bases of a deleted account are of no use (the tools' files stay).
+      if (userId !== null) rmSync(syncFolder(userId), { recursive: true, force: true });
+      void hubSync?.signedInChanged();
+      return a.status;
+    }),
+  );
+
+  // Syncing the tools' files (core/HubSync.ts).
+  const syncOff = { state: "off", lastSynced: null, notice: false } as const;
+  ipcMain.handle(Ipc.syncStatus, () => hubSync?.status ?? syncOff);
+  ipcMain.handle(Ipc.syncNow, async () => {
+    await hubSync?.sync().catch(() => {});
+    return hubSync?.status ?? syncOff;
+  });
+  ipcMain.on(Ipc.syncNoticeShown, () => hubSync?.noticeShown());
 
   ipcMain.handle(Ipc.openExternal, (_e, url: string) => openExternal(url));
   ipcMain.handle(Ipc.pickFile, async () => {
@@ -428,10 +474,24 @@ async function main(): Promise<void> {
   nativeInstall = await native;
   if (accountsOffered && supabase !== null) {
     const http = new SupabaseHttp(supabase, (url, init) => net.fetch(url, init));
-    account = new Account(new SupabaseAuth(http), safeSessionVault(new FileStorage(HubInfo.id).directory));
+    const signedIn = new Account(new SupabaseAuth(http), safeSessionVault(new FileStorage(HubInfo.id).directory));
+    account = signedIn;
+    hubSync = new HubSync({
+      userId: () => signedIn.userId,
+      backend: () => new SupabaseBackend(http, () => signedIn.accessToken(), process.platform),
+      folders: (tool, userId) => ({
+        tool,
+        files: new NodeFolder(new FileStorage(tool).directory),
+        bases: new NodeFolder(syncFolder(userId, tool, "base")),
+        backups: new NodeFolder(syncFolder(userId, tool, "backup")),
+      }),
+      running: (tool) => runningTools.has(tool),
+    });
+    hubSync.onStatus((status) => send(Ipc.syncStatusChanged, status));
   }
   registerIpc();
   createWindow();
+  hubSync?.start();
   // A later start of the hub shows this one.
   await instance?.listen(() => showFromBackground());
 }

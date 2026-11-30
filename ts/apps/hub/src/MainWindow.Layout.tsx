@@ -30,9 +30,12 @@ export function MainWindowView({ w }: { w: MainWindow }) {
               <img src={iconUrl} width={34} height={34} alt="" />
               <span className="hub-brand-name">{HubInfo.name}</span>
             </div>
-            <button type="button" className="flat hub-settings" title={w.t("settings.title")} aria-label={w.t("settings.title")} onClick={() => w.openSettings()}>
-              {Icons.gear(19)}
-            </button>
+            <div className="hub-top-actions">
+              <SyncIcon w={w} />
+              <button type="button" className="flat hub-settings" title={w.t("settings.title")} aria-label={w.t("settings.title")} onClick={() => w.openSettings()}>
+                {Icons.gear(19)}
+              </button>
+            </div>
           </div>
           <div className="hub-scroll">
             <Page w={w} />
@@ -40,6 +43,31 @@ export function MainWindowView({ w }: { w: MainWindow }) {
         </div>
       </OverlayHost>
     </div>
+  );
+}
+
+/**
+ * The sync's status while signed in (core/HubSync.ts): a cloud with a check (synced), turning arrows (syncing), a
+ * line through it (offline) or an exclamation mark (some files failed). It opens the settings, where the account is.
+ */
+function SyncIcon({ w }: { w: MainWindow }) {
+  const s = w.syncStatus;
+  if (s === null || s.state === "off") return null;
+  const text = w.syncText();
+  const cloud = "M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5Z";
+  const mark: Record<Exclude<typeof s.state, "off">, string> = {
+    synced: "m9.2 13.6 2 2 3.8-3.9",
+    syncing: "M9 13.5a3 3 0 0 1 5.2-2M15 13.5a3 3 0 0 1-5.2 2M14.2 9.6v2h-2M9.8 17.4v-2h2",
+    offline: "M4 4l16 16",
+    failed: "M12 10.5v3.2M12 15.9v.1",
+  };
+  return (
+    <button type="button" className="flat hub-sync" data-sync={s.state} title={text} aria-label={text} onClick={() => w.openSettings()}>
+      <svg width={21} height={21} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={cloud} />
+        <path d={mark[s.state]} className={s.state === "syncing" ? "hub-sync-turning" : undefined} />
+      </svg>
+    </button>
   );
 }
 

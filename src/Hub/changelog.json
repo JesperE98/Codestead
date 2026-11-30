@@ -4,25 +4,25 @@
     "date": "2026-11-30",
     "changes": {
       "en": [
-        "**Groundwork for accounts**: the hub can now sign you in with a code sent by e-mail, so that your progress can follow you from one computer to another. It is not switched on yet – syncing comes in a later version."
+        "**Groundwork for accounts and sync**: the hub can now sign you in with a code sent by e-mail and keep your progress in step between your computers. It is not switched on yet – that comes in a later version."
       ],
       "sv": [
-        "**Förberedelser för konton**: hubben kan nu logga in dig med en kod som skickas via e-post, så att dina framsteg kan följa med från en dator till en annan. Det är inte påslaget än – synken kommer i en senare version."
+        "**Förberedelser för konton och synk**: hubben kan nu logga in dig med en kod som skickas via e-post och hålla dina framsteg i takt mellan dina datorer. Det är inte påslaget än – det kommer i en senare version."
       ],
       "de": [
-        "**Vorbereitung für Konten**: Der Hub kann dich jetzt mit einem per E-Mail gesendeten Code anmelden, damit dein Fortschritt dich von einem Computer zum anderen begleiten kann. Das ist noch nicht eingeschaltet – die Synchronisierung kommt in einer späteren Version."
+        "**Vorbereitung für Konten und Synchronisierung**: Der Hub kann dich jetzt mit einem per E-Mail gesendeten Code anmelden und deinen Fortschritt zwischen deinen Computern abgleichen. Das ist noch nicht eingeschaltet – das kommt in einer späteren Version."
       ],
       "fr": [
-        "**Préparation des comptes** : le hub peut désormais vous connecter avec un code envoyé par e-mail, pour que votre progression vous suive d'un ordinateur à l'autre. Ce n'est pas encore activé : la synchronisation arrivera dans une version ultérieure."
+        "**Préparation des comptes et de la synchronisation** : le hub peut désormais vous connecter avec un code envoyé par e-mail et garder votre progression à jour entre vos ordinateurs. Ce n'est pas encore activé : cela arrivera dans une version ultérieure."
       ],
       "es": [
-        "**Preparativos para las cuentas**: el hub ya puede iniciar tu sesión con un código enviado por correo electrónico, para que tu progreso te acompañe de un ordenador a otro. Todavía no está activado: la sincronización llegará en una versión posterior."
+        "**Preparativos para las cuentas y la sincronización**: el hub ya puede iniciar tu sesión con un código enviado por correo electrónico y mantener tu progreso al día entre tus ordenadores. Todavía no está activado: llegará en una versión posterior."
       ],
       "zh": [
-        "**为账户做准备**：Hub 现在可以用通过电子邮件发送的验证码为你登录，让你的学习进度可以在不同电脑之间同步。此功能尚未开启，同步将在以后的版本中推出。"
+        "**为账户和同步做准备**：Hub 现在可以用通过电子邮件发送的验证码为你登录，并在你的不同电脑之间同步学习进度。此功能尚未开启，将在以后的版本中推出。"
       ],
       "ja": [
-        "**アカウントの準備**: ハブがメールで届くコードでサインインできるようになりました。これにより、学習の進み具合を複数のコンピューター間で引き継げるようになります。まだ有効にはなっていません。同期は今後のバージョンで追加されます。"
+        "**アカウントと同期の準備**: ハブがメールで届くコードでサインインし、複数のコンピューター間で学習の進み具合をそろえられるようになりました。まだ有効にはなっていません。今後のバージョンで有効になります。"
       ]
     }
   },

@@ -1,7 +1,8 @@
 # Plan: konto med e-post och synk av framsteg (Supabase)
 
-Status: etapp 1 (sammanslagning och synkmotor i `ts/packages/sync`), etapp 2 (databasen i `supabase/`) och etapp 3
-(inloggning i hubben, avstängd som standard) är byggda. Skrivet 2026-11-27, etapp 2 och 3 2026-11-30.
+Status: etapp 1 (sammanslagning och synkmotor i `ts/packages/sync`), etapp 2 (databasen i `supabase/`), etapp 3
+(inloggning i hubben) och etapp 4 (synk i hubben) är byggda, men avstängda som standard tills etapp 5. Skrivet
+2026-11-27, etapp 2–4 2026-11-30.
 
 ## Mål
 
@@ -134,14 +135,17 @@ create table public.documents (
   - `SyncEngine.ts`: går igenom varje verktygs filer, läser basen, hämtar, slår ihop, skriver och laddar upp.
   - `SyncBackend.ts`: ett gränssnitt med två implementationer, `MemoryBackend` för tester och `SupabaseBackend`
     (kommer i etapp 3).
-  - Basen sparas i `%LOCALAPPDATA%\Codestead\sync\<verktyg>\<namn>.base.json`, skild från verktygens mappar.
+  - Basen sparas per elev i `%LOCALAPPDATA%\Codestead\sync\<användar-id>\<verktyg>\base\<namn>.json` (på Linux
+    under `~/.local/share/codestead/sync/`), skild från verktygens mappar. Säkerhetskopiorna hamnar bredvid, i
+    `backup`. Loggar en annan elev in på samma dator får den egna baser. Raderas kontot tas elevens mapp bort.
 - **I `ts/packages/sync/src/supabase/`:** `SupabaseHttp` (tunna `fetch`-anrop), `SupabaseAuth` (kod via e-post,
   förnyelse, utloggning och `delete_account`) och `SupabaseBackend` (tabellen och `put_document`).
 - **Hubben:**
   - `src/core/Account.ts`: inloggning, utloggning, sparad session och en färsk token, en förnyelse i taget. Den körs
     i huvudprocessen, och fönstret frågar via IPC.
   - `electron/SessionVault.ts`: sessionen krypterad med `safeStorage`.
-  - Utlösare för synk i `MainWindow.ts` och `ToolStore.ts`.
+  - `src/core/HubSync.ts`: när synken körs (se nedan) och vad fönstret visar. Huvudprocessen (`electron/main.ts`)
+    vet vilka verktyg som körs och säger till före start och efter att de stängts.
   - Kontovyn i `MainWindow.Settings.tsx`.
 - **Inget nytt beroende:** det blev tunna `fetch`-anrop i stället för `@supabase/supabase-js`. Hubben använder bara
   fem anrop mot Auth och tre mot databasen, och tokenförnyelsen är ett av dem. Allt går att testa med en falsk `fetch`.
@@ -151,6 +155,25 @@ create table public.documents (
   kontofunktionen dold, vilket också gäller utvecklingsbyggen och forkar.
 - **Avstängt tills synken är klar:** kontodelen visas bara med `CODESTEAD_HUB_ACCOUNTS=1`. Etapp 5 tar bort spärren.
 
+## När synken körs (etapp 4)
+
+- **När hubben startar** och **när eleven loggar in**: alla verktyg.
+- **Precis innan ett verktyg öppnas**: det verktyget. Hubben väntar högst 10 sekunder, så att ett långsamt nät inte
+  stoppar verktyget. Startar verktyget medan synken fortfarande pågår skriver synken ingen fil under det; filen slås
+  ihop igen nästa gång.
+- **När verktyget har stängts**: det verktyget, så att det eleven gjort kommer upp.
+- **Var 15:e minut** medan hubben körs, och med **Synka nu** under Inställningar → Konto.
+- Ett verktyg som körs hoppas alltid över. En synk i taget.
+- **Statusikonen** sitter bredvid inställningsknappen när eleven är inloggad: synkat, synkar, inget nät eller att
+  några filer inte gick att synka. Den öppnar inställningarna, där det också står när det senast synkades.
+- **Rutan efter första synken** visas när den första synken på datorn för den eleven har hämtat något från servern.
+- `profile.json` synkas inte. Kortet i hubben visar därför nivån från andra datorer först när verktyget har öppnats
+  och räknat fram den igen. Rutan säger det.
+- I kolumnen `device` skrivs bara operativsystemet (`win32` eller `linux`), inte datorns namn.
+- **Test:** `HubSyncTests` med `MemoryBackend`. End-to-end-testet `ts/apps/hub/e2e/sync.test.ts` kör den byggda
+  hubben mot en liten falsk Supabase (`e2e/FakeSupabase.ts`) på 127.0.0.1. Det loggar in med kod, kontrollerar att
+  framsteg hämtas och laddas upp, att rutan visas och att ett verktyg synkas precis innan det öppnas.
+
 ## Etapper (en PR var)
 
 1. **Sammanslagning och synkmotor** i `packages/sync`, med `MemoryBackend` och enhetstester. Inget nät och inget
@@ -159,7 +182,8 @@ create table public.documents (
    databas.
 3. **Inloggning i hubben:** `Account.ts`, kontovyn och sparad session, bakom `CODESTEAD_HUB_ACCOUNTS=1`. Texterna
    finns redan på alla 7 språk, eftersom testerna kräver det.
-4. **Synk i hubben:** utlösare, statusikon och rutan efter första synken, med end-to-end-test mot `MemoryBackend`.
+4. **Synk i hubben:** utlösare, statusikon och rutan efter första synken. End-to-end-testet kör mot en falsk
+   Supabase-server i stället för `MemoryBackend`, så att hubbens riktiga anrop också testas.
 5. **Text och lansering:** granskning av texterna, integritetspolicy, CI-variablerna i releasebygget, ändringslogg
    för hubben och påslaget som standard.
 

@@ -7,6 +7,7 @@ import { CatalogTool } from "../src/core/CatalogTool.js";
 import { type InstalledTool, installedTool } from "../src/core/InstalledTool.js";
 import type { SandboxStatus } from "../src/core/SandboxProfile.js";
 import type { AccountStatus } from "../src/core/Account.js";
+import type { SyncStatus } from "../src/core/HubSync.js";
 import type { AccountOutcome, HubApi, HubStartInfo, Outcome, TrayMenu } from "../src/HubApi.js";
 import { MainWindow } from "../src/MainWindow.js";
 import { MainWindowView } from "../src/MainWindow.Layout.js";
@@ -105,6 +106,25 @@ class FakeApi implements HubApi {
     this.accountCalls.push("delete");
     return { value: (this.account = { email: null, remembered: true }) };
   };
+  sync: SyncStatus = { state: "off", lastSynced: null, notice: false };
+  private readonly syncListeners: ((s: SyncStatus) => void)[] = [];
+  syncNowCalls = 0;
+  noticesShown = 0;
+  syncStatus = () => Promise.resolve(this.sync);
+  onSyncStatus = (listener: (s: SyncStatus) => void) => void this.syncListeners.push(listener);
+  syncNow = async () => {
+    this.syncNowCalls++;
+    return this.sync;
+  };
+  syncNoticeShown = () => {
+    this.noticesShown++;
+    this.sync = { ...this.sync, notice: false };
+  };
+  /** The main process tells the window the sync's status. */
+  emitSync(status: SyncStatus): void {
+    this.sync = status;
+    for (const l of this.syncListeners) l(status);
+  }
   openExternal = () => Promise.resolve();
   pickFile = () => Promise.resolve(null);
   pickFolder = () => Promise.resolve(null);
@@ -263,6 +283,7 @@ describe("MainWindowTests", () => {
     await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
     expect(screen.getByText("Appearance")).toBeTruthy();
     expect(screen.queryByText("Account")).toBeNull();
+    expect(document.querySelector(".hub-sync")).toBeNull();
   });
 
   it("signs in with a code from the mail, and signs out", async () => {
@@ -305,5 +326,36 @@ describe("MainWindowTests", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete my account" })));
     expect(api.accountCalls).toEqual(["delete"]);
     expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
+  });
+
+  it("shows the sync's status, says once that progress came from other computers, and syncs on request", async () => {
+    const api = new FakeApi();
+    api.account = { email: "a@example.com", remembered: true };
+    api.sync = { state: "syncing", lastSynced: null, notice: false };
+    await open(api, noSelfUpdate, { ...startInfo, accounts: true });
+    expect(screen.getByRole("button", { name: "Syncing …" }).getAttribute("data-sync")).toBe("syncing");
+
+    const at = new Date(2026, 10, 30, 14, 5).getTime();
+    act(() => api.emitSync({ state: "synced", lastSynced: at, notice: true }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Your progress is here")).toBeTruthy();
+    expect(api.noticesShown).toBe(1);
+    act(() => fireEvent.click(within(dialog).getByRole("button", { name: "OK" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const time = new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    expect(screen.getByRole("button", { name: `Last synced ${time}.` })).toBeTruthy();
+
+    // The settings: the same line and Sync now.
+    await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
+    expect(within(screen.getByRole("dialog")).getByText(`Last synced ${time}.`)).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sync now" })));
+    expect(api.syncNowCalls).toBe(1);
+    act(() => fireEvent.keyDown(document, { key: "Escape" }));
+
+    act(() => api.emitSync({ state: "offline", lastSynced: at, notice: false }));
+    expect(screen.getByRole("button", { name: "No connection. Your progress is synced when you are online again." })).toBeTruthy();
+    act(() => api.emitSync({ state: "off", lastSynced: null, notice: false }));
+    expect(document.querySelector(".hub-sync")).toBeNull();
+    expect(api.noticesShown).toBe(1);
   });
 });

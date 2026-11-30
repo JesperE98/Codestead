@@ -42,6 +42,37 @@ body,
   display: inline-flex;
 }
 
+.hub-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The sync's status icon (MainWindow.Layout.tsx). */
+.cs-root button.hub-sync {
+  padding: 6px 8px;
+  display: inline-flex;
+  color: var(--cs-text-muted);
+}
+.cs-root button.hub-sync[data-sync="offline"],
+.cs-root button.hub-sync[data-sync="failed"] {
+  color: var(--cs-warning);
+}
+.hub-sync-turning {
+  transform-origin: 12px 13.5px;
+  animation: hub-sync-turn 1.2s linear infinite;
+}
+@keyframes hub-sync-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-sync-turning {
+    animation: none;
+  }
+}
+
 .hub-scroll {
   flex: 1 1 auto;
   min-height: 0;

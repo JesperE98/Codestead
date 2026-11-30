@@ -102,5 +102,13 @@
   "account.problemRate": "Es wurden zu viele Codes gesendet. Warte kurz und versuche es erneut.",
   "account.problemOffline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
   "account.problemSignedOut": "Du wurdest abgemeldet. Melde dich erneut an.",
-  "account.failed": "Etwas ist schiefgelaufen: {error}"
+  "account.failed": "Etwas ist schiefgelaufen: {error}",
+  "sync.never": "Noch nicht synchronisiert.",
+  "sync.lastSynced": "Zuletzt synchronisiert {time}.",
+  "sync.syncing": "Wird synchronisiert …",
+  "sync.offline": "Keine Verbindung. Dein Fortschritt wird synchronisiert, sobald du wieder online bist.",
+  "sync.failed": "Einige Dateien konnten nicht synchronisiert werden. Der Hub versucht es später erneut.",
+  "sync.now": "Jetzt synchronisieren",
+  "sync.noticeTitle": "Dein Fortschritt ist da",
+  "sync.noticeText": "Dein Fortschritt von deinen anderen Computern wurde geholt. Du siehst ihn, wenn du das nächste Mal ein Werkzeug öffnest."
 }
