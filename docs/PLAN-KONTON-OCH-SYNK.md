@@ -100,7 +100,7 @@ create table public.documents (
 - **Tester:** `supabase/tests/documents.test.sql` (pgTAP) kör som två elever, som anonym och utan inloggning.
   CI-jobbet Supabase startar en lokal databas (`supabase db start`) och kör dem (`supabase test db`).
 - `supabase/config.toml` beskriver den lokala uppsättningen: inloggning med sexsiffrig kod som gäller i 15 minuter,
-  och mejlmallen `supabase/templates/code.html`. Lokalt hamnar mejlen i Inbucket (http://localhost:54324).
+  och mejlmallen `supabase/templates/code.html`. Lokalt hamnar mejlen i Supabase-CLI:ts mejlfångare (http://localhost:54324).
 
 ## Säkerhet och GDPR
 

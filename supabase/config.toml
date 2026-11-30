@@ -2,24 +2,11 @@
 # The hosted project is set up to match: the same migrations, sign-in with a six-digit code by e-mail.
 project_id = "codestead"
 
-[api]
-enabled = true
-port = 54321
-schemas = ["public"]
-max_rows = 1000
+# Everything not set here keeps the CLI's defaults (API on port 54321, database on 54322, and the local mail catcher,
+# where codes sent by a local sign-in end up, on http://localhost:54324).
 
 [db]
-port = 54322
 major_version = 17
-
-[studio]
-enabled = true
-port = 54323
-
-[inbucket]
-# The local mail catcher: codes sent by a local sign-in end up here (http://localhost:54324).
-enabled = true
-port = 54324
 
 [auth]
 enabled = true
