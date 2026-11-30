@@ -1,0 +1,33 @@
+# The local Supabase (supabase start / supabase db start) for accounts and sync, docs/PLAN-KONTON-OCH-SYNK.md.
+# The hosted project is set up to match: the same migrations, sign-in with a six-digit code by e-mail.
+project_id = "codestead"
+
+# Everything not set here keeps the CLI's defaults (API on port 54321, database on 54322, and the local mail catcher,
+# where codes sent by a local sign-in end up, on http://localhost:54324).
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost"
+enable_signup = true
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+
+[auth.email]
+enable_signup = true
+# A student signs in with a code, not a password, so there is nothing to confirm first.
+enable_confirmations = false
+double_confirm_changes = true
+otp_length = 6
+otp_expiry = 900
+max_frequency = "30s"
+
+[auth.email.template.magic_link]
+subject = "Your Codestead code / Din kod till Codestead"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.confirmation]
+subject = "Your Codestead code / Din kod till Codestead"
+content_path = "./supabase/templates/code.html"
