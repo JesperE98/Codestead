@@ -6,7 +6,8 @@ import { CatalogChange } from "../src/core/CatalogChange.js";
 import { CatalogTool } from "../src/core/CatalogTool.js";
 import { type InstalledTool, installedTool } from "../src/core/InstalledTool.js";
 import type { SandboxStatus } from "../src/core/SandboxProfile.js";
-import type { HubApi, HubStartInfo, Outcome, TrayMenu } from "../src/HubApi.js";
+import type { AccountStatus } from "../src/core/Account.js";
+import type { AccountOutcome, HubApi, HubStartInfo, Outcome, TrayMenu } from "../src/HubApi.js";
 import { MainWindow } from "../src/MainWindow.js";
 import { MainWindowView } from "../src/MainWindow.Layout.js";
 import { noSelfUpdate } from "../src/SelfUpdate.js";
@@ -83,6 +84,27 @@ class FakeApi implements HubApi {
     if ("value" in this.sandboxResult) this.sandbox = this.sandboxResult.value;
     return this.sandboxResult;
   };
+  account: AccountStatus = { email: null, remembered: true };
+  accountCalls: string[] = [];
+  accountStatus = () => Promise.resolve(this.account);
+  accountSendCode = async (email: string): Promise<AccountOutcome<null>> => {
+    this.accountCalls.push(`send ${email}`);
+    return { value: null };
+  };
+  accountVerifyCode = async (email: string, code: string): Promise<AccountOutcome<AccountStatus>> => {
+    this.accountCalls.push(`verify ${email} ${code}`);
+    if (code.replace(/\s+/g, "") !== "123456") return { error: "Token has expired or is invalid", problem: "code" };
+    this.account = { email, remembered: true };
+    return { value: this.account };
+  };
+  accountSignOut = async () => {
+    this.accountCalls.push("signOut");
+    return (this.account = { email: null, remembered: true });
+  };
+  accountDelete = async (): Promise<AccountOutcome<AccountStatus>> => {
+    this.accountCalls.push("delete");
+    return { value: (this.account = { email: null, remembered: true }) };
+  };
   openExternal = () => Promise.resolve();
   pickFile = () => Promise.resolve(null);
   pickFolder = () => Promise.resolve(null);
@@ -90,10 +112,10 @@ class FakeApi implements HubApi {
   quit = () => {};
 }
 
-const startInfo: HubStartInfo = { smokeTest: false, background: false, catalog: null, install: null, rid: "linux-x64", dataRoot: "/data/codestead", traySupported: true, autostartSupported: true };
+const startInfo: HubStartInfo = { smokeTest: false, background: false, catalog: null, install: null, rid: "linux-x64", dataRoot: "/data/codestead", traySupported: true, autostartSupported: true, accounts: false };
 
-async function open(api = new FakeApi(), selfUpdate: SelfUpdate = noSelfUpdate) {
-  const w = new MainWindow(api, startInfo, selfUpdate);
+async function open(api = new FakeApi(), selfUpdate: SelfUpdate = noSelfUpdate, info: HubStartInfo = startInfo) {
+  const w = new MainWindow(api, info, selfUpdate);
   render(<MainWindowView w={w} />);
   await act(() => w.start());
   w.dispose();
@@ -234,5 +256,54 @@ describe("MainWindowTests", () => {
     empty.installedList = [];
     await open(empty);
     expect(screen.queryByText("Turn on Chromium's sandbox for your tools?")).toBeNull();
+  });
+
+  it("shows no account in the settings unless accounts are offered", async () => {
+    await open();
+    await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
+    expect(screen.getByText("Appearance")).toBeTruthy();
+    expect(screen.queryByText("Account")).toBeNull();
+  });
+
+  it("signs in with a code from the mail, and signs out", async () => {
+    const { api } = await open(new FakeApi(), noSelfUpdate, { ...startInfo, accounts: true });
+    await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
+    expect(screen.getByText("Account")).toBeTruthy();
+    expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
+
+    act(() => fireEvent.change(screen.getByLabelText("E-mail address"), { target: { value: "a@example.com" } }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send code" })));
+    expect(screen.getByText("We sent a six-digit code to a@example.com. Type it here – it works for 15 minutes.")).toBeTruthy();
+
+    act(() => fireEvent.change(screen.getByLabelText("Code"), { target: { value: "000000" } }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in" })));
+    expect(screen.getByRole("alert").textContent).toBe("The code is wrong or has run out. Check it, or send a new one.");
+
+    act(() => fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123 456" } }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in" })));
+    expect(screen.getByText("Signed in as a@example.com")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    // Deleting asks first; Cancel keeps the account.
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Delete account" })));
+    expect(screen.getByText(/^Delete your account and the progress saved with it\?/)).toBeTruthy();
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Cancel" })));
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign out" })));
+    expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
+    expect(api.accountCalls).toEqual(["send a@example.com", "verify a@example.com 000000", "verify a@example.com 123 456", "signOut"]);
+  });
+
+  it("deletes the account after asking", async () => {
+    const api = new FakeApi();
+    api.account = { email: "a@example.com", remembered: false };
+    await open(api, noSelfUpdate, { ...startInfo, accounts: true });
+    await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
+    expect(screen.getByText(/^This computer has no safe place for the sign-in/)).toBeTruthy();
+
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Delete account" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete my account" })));
+    expect(api.accountCalls).toEqual(["delete"]);
+    expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
   });
 });

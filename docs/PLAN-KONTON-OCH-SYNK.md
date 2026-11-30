@@ -1,7 +1,7 @@
 # Plan: konto med e-post och synk av framsteg (Supabase)
 
-Status: etapp 1 (sammanslagning och synkmotor i `ts/packages/sync`) och etapp 2 (databasen i `supabase/`) är byggda.
-Skrivet 2026-11-27, etapp 2 2026-11-30.
+Status: etapp 1 (sammanslagning och synkmotor i `ts/packages/sync`), etapp 2 (databasen i `supabase/`) och etapp 3
+(inloggning i hubben, avstängd som standard) är byggda. Skrivet 2026-11-27, etapp 2 och 3 2026-11-30.
 
 ## Mål
 
@@ -106,7 +106,8 @@ create table public.documents (
 
 - Appen innehåller bara projektets URL och den publika `anon`-nyckeln. Det är säkert eftersom RLS bara släpper
   igenom elevens egna rader. `service_role`-nyckeln används aldrig i appen.
-- Inloggningen sparas krypterad med Electrons `safeStorage` i hubbens datamapp.
+- Inloggningen sparas krypterad med Electrons `safeStorage` i hubbens datamapp (`account.bin`). Där det inte finns
+  någon säker lagring (Linux utan nyckelring) sparas den inte alls, och eleven loggar in igen vid nästa start.
 - Projektet läggs i en EU-region, till exempel Stockholm (`eu-north-1`) eller Frankfurt.
 - **E-post:** Supabases inbyggda e-postutskick klarar bara några få mejl i timmen och är tänkt för test. Till skarp
   drift behövs egen SMTP (till exempel Resend eller Postmark) med en avsändaradress på en egen domän.
@@ -134,14 +135,21 @@ create table public.documents (
   - `SyncBackend.ts`: ett gränssnitt med två implementationer, `MemoryBackend` för tester och `SupabaseBackend`
     (kommer i etapp 3).
   - Basen sparas i `%LOCALAPPDATA%\Codestead\sync\<verktyg>\<namn>.base.json`, skild från verktygens mappar.
+- **I `ts/packages/sync/src/supabase/`:** `SupabaseHttp` (tunna `fetch`-anrop), `SupabaseAuth` (kod via e-post,
+  förnyelse, utloggning och `delete_account`) och `SupabaseBackend` (tabellen och `put_document`).
 - **Hubben:**
-  - `src/core/Account.ts`: inloggning, utloggning och sparad session.
+  - `src/core/Account.ts`: inloggning, utloggning, sparad session och en färsk token, en förnyelse i taget. Den körs
+    i huvudprocessen, och fönstret frågar via IPC.
+  - `electron/SessionVault.ts`: sessionen krypterad med `safeStorage`.
   - Utlösare för synk i `MainWindow.ts` och `ToolStore.ts`.
   - Kontovyn i `MainWindow.Settings.tsx`.
-- **Beroende:** `@supabase/supabase-js` i hubben, som sköter förnyelse av inloggningen. Alternativet är tunna
-  `fetch`-anrop genom befintliga `Http.ts`, men då får vi själva hantera tokenförnyelse.
-- **Konfiguration:** Supabase-URL och `anon`-nyckel byggs in vid bygget, från CI-variabler. Utan dem är kontofunktionen
-  dold, vilket också gäller utvecklingsbyggen och forkar.
+- **Inget nytt beroende:** det blev tunna `fetch`-anrop i stället för `@supabase/supabase-js`. Hubben använder bara
+  fem anrop mot Auth och tre mot databasen, och tokenförnyelsen är ett av dem. Allt går att testa med en falsk `fetch`.
+- **Konfiguration:** Supabase-URL och `anon`-nyckel byggs in vid bygget (`VITE_CODESTEAD_SUPABASE_URL` och
+  `VITE_CODESTEAD_SUPABASE_ANON_KEY`, från CI-variabler i etapp 5). Lokalt går det att ange dem med
+  `CODESTEAD_SUPABASE_URL` och `CODESTEAD_SUPABASE_ANON_KEY`, till exempel mot `supabase start`. Utan dem är
+  kontofunktionen dold, vilket också gäller utvecklingsbyggen och forkar.
+- **Avstängt tills synken är klar:** kontodelen visas bara med `CODESTEAD_HUB_ACCOUNTS=1`. Etapp 5 tar bort spärren.
 
 ## Etapper (en PR var)
 
@@ -149,10 +157,11 @@ create table public.documents (
    gränssnitt.
 2. **Supabase:** migreringar, RLS, `put_document` och `delete_account`, plus pgTAP-tester som CI kör mot en lokal
    databas.
-3. **Inloggning i hubben:** `Account.ts`, kontovyn och sparad session, bakom en inställning som är avstängd som
-   standard.
+3. **Inloggning i hubben:** `Account.ts`, kontovyn och sparad session, bakom `CODESTEAD_HUB_ACCOUNTS=1`. Texterna
+   finns redan på alla 7 språk, eftersom testerna kräver det.
 4. **Synk i hubben:** utlösare, statusikon och rutan efter första synken, med end-to-end-test mot `MemoryBackend`.
-5. **Text och lansering:** alla 7 språk, integritetspolicy, ändringslogg för hubben och påslaget som standard.
+5. **Text och lansering:** granskning av texterna, integritetspolicy, CI-variablerna i releasebygget, ändringslogg
+   för hubben och påslaget som standard.
 
 ## Det du behöver göra
 

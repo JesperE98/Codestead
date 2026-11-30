@@ -216,3 +216,40 @@ body,
   outline: 2px solid var(--cs-accent);
   outline-offset: 2px;
 }
+
+/* The account in the settings: the e-mail and code fields and their buttons. */
+.hub-account {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hub-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hub-account input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--cs-border);
+  border-radius: 6px;
+  background: var(--cs-surface);
+  color: var(--cs-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.hub-account input:focus-visible {
+  outline: 2px solid var(--cs-accent);
+  outline-offset: 1px;
+}
+
+.hub-account input.code {
+  flex: 0 1 130px;
+  font-family: var(--cs-mono-font);
+  letter-spacing: 3px;
+}
