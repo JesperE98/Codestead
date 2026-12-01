@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { FolderBackend, revisionOf, SyncFolderMissing } from "../src/FolderBackend.js";
+import { FolderBackend, readable, revisionOf, SyncFolderMissing } from "../src/FolderBackend.js";
 import { NodeFolder } from "../src/NodeFolder.js";
 import { MemoryFolder } from "../src/SyncFolder.js";
 import { SyncEngine } from "../src/SyncEngine.js";
@@ -29,20 +29,26 @@ function computer(root: string, tool: string) {
 }
 
 describe("FolderBackendTests", () => {
-  it("skriver filerna som de är i <mapp>/<verktyg>/<namn>.json, med en revision av texten", async () => {
+  it("skriver filerna indenterade i <mapp>/<verktyg>/<namn>.json, med en revision av texten", async () => {
     const folder = tempDir();
     const backend = new FolderBackend(folder);
     expect(await backend.list("codestead-gp")).toEqual([]);
 
-    const put = await backend.put("codestead-gp", "state", '{"lang":"sv"}', null);
-    expect(put).toMatchObject({ ok: true, revision: revisionOf('{"lang":"sv"}') });
-    expect(fs.readFileSync(path.join(folder, "codestead-gp", "state.json"), "utf8")).toBe('{"lang":"sv"}');
+    const pretty = '{\n  "lang": "sv",\n  "done": [\n    "a"\n  ]\n}\n';
+    const put = await backend.put("codestead-gp", "state", '{"lang":"sv","done":["a"]}', null);
+    expect(put).toMatchObject({ ok: true, revision: revisionOf(pretty) });
+    expect(fs.readFileSync(path.join(folder, "codestead-gp", "state.json"), "utf8")).toBe(pretty);
     // No temporary file is left for the cloud service.
     expect(fs.readdirSync(path.join(folder, "codestead-gp"))).toEqual(["state.json"]);
 
     const [info] = await backend.list("codestead-gp");
-    expect(info).toMatchObject({ name: "state", revision: revisionOf('{"lang":"sv"}') });
-    expect((await backend.get("codestead-gp", "state"))?.text).toBe('{"lang":"sv"}');
+    expect(info).toMatchObject({ name: "state", revision: revisionOf(pretty) });
+    expect((await backend.get("codestead-gp", "state"))?.text).toBe(pretty);
+  });
+
+  it("skriver text som inte är JSON som den är", () => {
+    expect(readable("inte json")).toBe("inte json");
+    expect(readable("[1,2]")).toBe("[\n  1,\n  2\n]\n");
   });
 
   it("skriver inte över en fil som ändrats sedan den lästes, och låter molntjänstens konfliktkopior vara", async () => {

@@ -45,6 +45,14 @@ async function until(what: string, check: () => boolean, timeout = 20_000): Prom
 }
 
 const read = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : null);
+/** The sync folder's files are indented: compare them as JSON. */
+const sameJson = (text: string | null, expected: string) => {
+  try {
+    return text !== null && JSON.stringify(JSON.parse(text)) === JSON.stringify(JSON.parse(expected));
+  } catch {
+    return false;
+  }
+};
 
 describe("the hub's sync folder", () => {
   let world: World;
@@ -100,7 +108,7 @@ describe("the hub's sync folder", () => {
 
     // The first sync: Linux's progress comes down, GP's goes up.
     await until("Codestead Linux's state.json", () => read(linuxState) === linuxFromElsewhere);
-    await until("Codestead GP's state in the folder", () => read(sharedFile("codestead-gp")) === gpHere);
+    await until("Codestead GP's state in the folder", () => sameJson(read(sharedFile("codestead-gp")), gpHere));
     // The notice waits for the settings to close.
     await page.keyboard.press("Escape");
     const notice = page.locator('[data-dialog="sync-notice"]');

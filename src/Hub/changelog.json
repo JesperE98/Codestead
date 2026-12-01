@@ -1,5 +1,32 @@
 [
   {
+    "version": "0.2.11",
+    "date": "2026-12-01",
+    "changes": {
+      "en": [
+        "The files in your sync folder are now written one value per line, so they are easy to read if you open one."
+      ],
+      "sv": [
+        "Filerna i din synkmapp skrivs nu med ett värde per rad, så att de är lätta att läsa om du öppnar en."
+      ],
+      "de": [
+        "Die Dateien in deinem Synchronisierungsordner werden jetzt mit einem Wert pro Zeile geschrieben, damit sie sich leicht lesen lassen, wenn du eine öffnest."
+      ],
+      "fr": [
+        "Les fichiers de votre dossier de synchronisation sont maintenant écrits avec une valeur par ligne, pour qu'ils soient faciles à lire si vous en ouvrez un."
+      ],
+      "es": [
+        "Los archivos de tu carpeta de sincronización ahora se escriben con un valor por línea, para que sean fáciles de leer si abres uno."
+      ],
+      "zh": [
+        "同步文件夹中的文件现在每行写一个值，打开时更容易阅读。"
+      ],
+      "ja": [
+        "同期フォルダー内のファイルは 1 行に 1 つの値で書き込まれるようになり、開いたときに読みやすくなりました。"
+      ]
+    }
+  },
+  {
     "version": "0.2.10",
     "date": "2026-12-01",
     "changes": {
