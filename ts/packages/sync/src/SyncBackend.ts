@@ -1,9 +1,10 @@
-// Where synced files are kept: one row per (user, tool, file) – the table documents in docs/PLAN-KONTON-OCH-SYNK.md.
-// SupabaseBackend (the hub, a later step) and MemoryBackend (tests) implement it.
+// Where synced files are kept, one per (tool, file) (docs/PLAN-SYNK.md). FolderBackend (the hub: a folder that a cloud
+// service keeps in step) and MemoryBackend (tests) implement it.
 
 export interface RemoteInfo {
   readonly name: string;
-  /** Goes up by one on every write; a write names the revision it read, so two computers never overwrite each other. */
+  /** Changes on every write (a counter, or a hash of the text); a write names the revision it read, so a file that
+   * changed in between is merged again instead of overwritten. */
   readonly revision: number;
   /** When it was last written (ms since 1970). */
   readonly updatedAt: number;

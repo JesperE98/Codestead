@@ -1,7 +1,6 @@
 import { SettingsSections, UiParts, useStore } from "@codestead/ui";
 import { useEffect, useState } from "react";
-import type { AccountProblem, AccountStatus } from "./core/Account.js";
-import type { AccountOutcome } from "./HubApi.js";
+import type { SyncChoice } from "./HubApi.js";
 import { HubInfo } from "./HubInfo.js";
 import type { MainWindow } from "./MainWindow.js";
 
@@ -110,10 +109,10 @@ function SettingsPanel({ w }: { w: MainWindow }) {
         </>
       )}
 
-      {w.info.accounts && (
+      {w.info.sync && (
         <>
-          {SettingsSections.heading(w.t("settings.account"))}
-          <AccountSection w={w} />
+          {SettingsSections.heading(w.t("settings.sync"))}
+          <SyncSection w={w} />
         </>
       )}
 
@@ -128,201 +127,58 @@ function SettingsPanel({ w }: { w: MainWindow }) {
   );
 }
 
-const problemKeys: Record<AccountProblem, string> = {
-  email: "account.problemEmail",
-  code: "account.problemCode",
-  rate: "account.problemRate",
-  offline: "account.problemOffline",
-  "signed-out": "account.problemSignedOut",
-  other: "account.failed",
-};
-
 /**
- * The student's account (docs/PLAN-KONTON-OCH-SYNK.md): signed out, an e-mail field and then a field for the code
- * from the mail; signed in, the address, Sign out and Delete account (asked twice).
+ * Syncing with a folder (docs/PLAN-SYNK.md): without one, what it is for and "Choose folder …"; with one, the folder,
+ * when it last synced, Sync now, another folder and Stop syncing.
  */
-function AccountSection({ w }: { w: MainWindow }) {
-  const [status, setStatus] = useState<AccountStatus | null>(null);
-  const [email, setEmail] = useState("");
-  /** The address the code was sent to, while the code field shows. */
-  const [codeFor, setCodeFor] = useState<string | null>(null);
-  const [code, setCode] = useState("");
+function SyncSection({ w }: { w: MainWindow }) {
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const syncState = w.syncStatus?.state;
-  useEffect(() => {
-    // Again when the sync finds the sign-in no longer valid (it goes "off").
-    void w.api.accountStatus().then(setStatus);
-  }, [w, syncState === "off"]);
-
-  const run = async <T,>(request: () => Promise<AccountOutcome<T>>, done: (value: T) => void) => {
+  const [choice, setChoice] = useState<SyncChoice | null>(null);
+  const status = w.syncStatus;
+  const folder = status?.folder ?? null;
+  const choose = async () => {
     setBusy(true);
-    setProblem(null);
     try {
-      const r = await request();
-      if ("value" in r) done(r.value);
-      else {
-        setProblem(w.t(problemKeys[r.problem], { error: r.error }));
-        if (r.problem === "signed-out") setStatus(await w.api.accountStatus());
-      }
+      setChoice(await w.api.syncChooseFolder());
     } finally {
       setBusy(false);
     }
   };
-  const sendCode = (address: string) =>
-    run(
-      () => w.api.accountSendCode(address),
-      () => {
-        setCodeFor(address.trim());
-        setCode("");
-      },
-    );
-  const error = problem !== null && <div className="cs-text hub-error" role="alert">{problem}</div>;
+  const refused = choice === "data-folder" && <div className="cs-text hub-error">{w.t("sync.dataFolder")}</div>;
 
-  if (status === null) return null;
-
-  if (status.email !== null)
+  if (folder === null)
     return (
-      <div className="hub-account">
-        {UiParts.text(w.t("account.signedIn", { email: status.email }), 13)}
-        {!status.remembered && UiParts.text(w.t("account.notRemembered"), 12.5, undefined, "muted")}
-        {w.syncStatus !== null && w.syncStatus.state !== "off" && (
-          <div className="hub-account-row">
-            <span className="cs-text muted hub-sync-text" style={{ fontSize: 12.5 }}>
-              {w.syncText()}
-            </span>
-            <button type="button" className="secondary" disabled={busy || syncState === "syncing"} onClick={() => void w.syncNow()}>
-              {w.t("sync.now")}
-            </button>
-          </div>
-        )}
-        {confirmDelete ? (
-          <>
-            {UiParts.text(w.t("account.deleteConfirm"), 13)}
-            <div className="hub-account-row">
-              <button
-                type="button"
-                className="danger"
-                disabled={busy}
-                onClick={() =>
-                  void run(
-                    () => w.api.accountDelete(),
-                    (s) => {
-                      setStatus(s);
-                      setConfirmDelete(false);
-                    },
-                  )
-                }
-              >
-                {w.t("account.deleteYes")}
-              </button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>
-                {w.t("dialog.cancel")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="hub-account-row">
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                void w.api
-                  .accountSignOut()
-                  .then(setStatus)
-                  .finally(() => setBusy(false));
-              }}
-            >
-              {w.t("account.signOut")}
-            </button>
-            <button type="button" className="danger-outline" disabled={busy} onClick={() => setConfirmDelete(true)}>
-              {w.t("account.delete")}
-            </button>
-          </div>
-        )}
-        {error}
+      <div className="hub-sync-settings">
+        {UiParts.text(w.t("sync.intro"), 13)}
+        <button type="button" className="primary" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => void choose()}>
+          {w.t("sync.choose")}
+        </button>
+        {refused}
       </div>
-    );
-
-  if (codeFor !== null)
-    return (
-      <form
-        className="hub-account"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(() => w.api.accountVerifyCode(codeFor, code), (s) => {
-            setStatus(s);
-            setCodeFor(null);
-            setCode("");
-          });
-        }}
-      >
-        {UiParts.text(w.t("account.codeSent", { email: codeFor }), 13)}
-        <div className="hub-account-row">
-          <input
-            className="code"
-            aria-label={w.t("account.code")}
-            placeholder={w.t("account.code")}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={7}
-            value={code}
-            disabled={busy}
-            autoFocus
-            onChange={(e) => setCode(e.currentTarget.value)}
-          />
-          <button type="submit" className="primary" disabled={busy || code.replace(/\s+/g, "").length !== 6}>
-            {w.t("account.signIn")}
-          </button>
-        </div>
-        <div className="hub-account-row">
-          <button type="button" className="flat" disabled={busy} onClick={() => void sendCode(codeFor)}>
-            {w.t("account.sendAgain")}
-          </button>
-          <button
-            type="button"
-            className="flat"
-            disabled={busy}
-            onClick={() => {
-              setCodeFor(null);
-              setProblem(null);
-            }}
-          >
-            {w.t("account.otherEmail")}
-          </button>
-        </div>
-        {error}
-      </form>
     );
 
   return (
-    <form
-      className="hub-account"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void sendCode(email);
-      }}
-    >
-      {UiParts.text(w.t("account.intro"), 13)}
-      <div className="hub-account-row">
-        <input
-          type="email"
-          aria-label={w.t("account.email")}
-          placeholder={w.t("account.email")}
-          autoComplete="email"
-          value={email}
-          disabled={busy}
-          onChange={(e) => setEmail(e.currentTarget.value)}
-        />
-        <button type="submit" className="primary" disabled={busy || email.trim() === ""}>
-          {w.t("account.sendCode")}
+    <div className="hub-sync-settings">
+      {UiParts.text(w.t("sync.folder"), 13)}
+      <div className="hub-folder" dir="ltr">
+        {folder}
+      </div>
+      <span className="cs-text muted hub-sync-text" style={{ fontSize: 12.5 }}>
+        {w.syncText()}
+      </span>
+      <div className="hub-sync-row">
+        <button type="button" className="secondary" disabled={busy || status?.state === "syncing"} onClick={() => void w.syncNow()}>
+          {w.t("sync.now")}
+        </button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => void choose()}>
+          {w.t("sync.change")}
+        </button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => void w.api.syncStop()}>
+          {w.t("sync.stop")}
         </button>
       </div>
-      {error}
-    </form>
+      {refused}
+    </div>
   );
 }
 

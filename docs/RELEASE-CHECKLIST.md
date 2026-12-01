@@ -62,6 +62,19 @@ release.
 - [ ] Koppla från nätet och starta hubben: den sparade listan visas och installerade verktyg kan startas.
 - [ ] **Avinstallera**: verktyget försvinner, framstegen finns kvar efter en ny installation.
 
+## Synk i hubben (två datorer, gärna en Windows och en Linux, med samma molntjänst)
+
+- [ ] Inställningar → Synk → **Välj mapp …**: välj en mapp i molntjänsten (till exempel `G:\Min enhet\Codestead`
+      med Google Drive för datorn, eller Dropbox-mappen på Linux). Mappen visas, och efter en stund står det
+      "Senast synkat …".
+- [ ] Hubbens datamapp (Inställningar → "Verktygen installeras i") går inte att välja.
+- [ ] Lös en uppgift i Codestead Linux på dator 1 och stäng verktyget. Mappen `codestead-linux` i molntjänsten får en
+      ny `state.json`. Välj samma mapp på dator 2: rutan "Dina framsteg är här" visas, och uppgiften är klar när
+      verktyget öppnas.
+- [ ] Statusikonen bredvid inställningarna: en bock efter en synk och snurrande pilar under en. Koppla bort enheten
+      eller pausa molntjänsten så att mappen försvinner: ikonen får ett streck.
+- [ ] **Sluta synka**: ikonen försvinner, och filerna i mappen och på datorn finns kvar.
+
 ## Första TypeScript-releasen (Codestead Linux 0.6.6, Codestead GP 0.2.6, hubben 0.2.5)
 
 Den första releasen efter bytet till TypeScript/Electron. Uppgraderingstestet i release-flödet gör detta på

@@ -7,7 +7,7 @@ import type { SyncFolder } from "./SyncFolder.js";
 import { type FileKind, kindOf } from "./SyncRules.js";
 
 // Syncs one tool's files with the backend. Run it only while the tool is closed (the hub knows; see
-// docs/PLAN-KONTON-OCH-SYNK.md): it reads and writes the tool's own files.
+// docs/PLAN-SYNK.md): it reads and writes the tool's own files.
 //
 // For every synced file: read the base (what both sides agreed on last time), the local file and – only when its
 // revision moved past the base – the remote file; merge; upload when the result differs from the remote one (naming the

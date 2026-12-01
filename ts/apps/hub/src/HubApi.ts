@@ -1,5 +1,4 @@
 import type { SelfUpdate, Storage } from "@codestead/ui";
-import type { AccountProblem, AccountStatus } from "./core/Account.js";
 import type { SyncStatus } from "./core/HubSync.js";
 import type { InstalledTool } from "./core/InstalledTool.js";
 import type { SandboxStatus } from "./core/SandboxProfile.js";
@@ -26,15 +25,12 @@ export interface HubStartInfo {
   traySupported: boolean;
   /** Starting at login is possible (Autostart.Supported). */
   autostartSupported: boolean;
-  /**
-   * Accounts and sync are offered: the build knows a Supabase project and CODESTEAD_HUB_ACCOUNTS=1 is set (off by
-   * default until sync is finished, docs/PLAN-KONTON-OCH-SYNK.md).
-   */
-  accounts: boolean;
+  /** Syncing with a folder is offered (not in the smoke test; docs/PLAN-SYNK.md). */
+  sync: boolean;
 }
 
-/** A result of the account's requests: a value, or an error message with what kind of problem it is. */
-export type AccountOutcome<T> = { value: T } | { error: string; problem: AccountProblem };
+/** Choosing the sync folder: chosen (the sync starts), cancelled, or refused because it is the hub's data folder. */
+export type SyncChoice = "chosen" | "cancelled" | "data-folder";
 
 /** The result of loading the catalog: the catalog as JSON (Catalog.serialize), or the CatalogException's message. */
 export type CatalogLoad = { catalogJson: string; fromCache: boolean; problem: string | null } | { error: string };
@@ -92,24 +88,18 @@ export interface HubApi {
   /** Installs the AppArmor profile for the user's tools (pkexec asks for the password); the new status. */
   enableSandbox(): Promise<Outcome<SandboxStatus>>;
 
-  // ---------- The student's account (core/Account.ts; only when info().accounts) ----------
-  accountStatus(): Promise<AccountStatus>;
-  /** Mails a six-digit code to the address. */
-  accountSendCode(email: string): Promise<AccountOutcome<null>>;
-  /** Signs in with the code from the mail. */
-  accountVerifyCode(email: string, code: string): Promise<AccountOutcome<AccountStatus>>;
-  accountSignOut(): Promise<AccountStatus>;
-  /** Deletes the account and everything synced with it (the files on this computer stay). */
-  accountDelete(): Promise<AccountOutcome<AccountStatus>>;
-
-  // ---------- Syncing the tools' files (core/HubSync.ts; only when info().accounts) ----------
+  // ---------- Syncing the tools' files with a folder (core/HubSync.ts; only when info().sync) ----------
   syncStatus(): Promise<SyncStatus>;
-  /** Called when the sync starts, ends or the student signs in or out. */
+  /** Called when the sync starts or ends, or the folder changes. */
   onSyncStatus(listener: (status: SyncStatus) => void): void;
   /** "Sync now": syncs the tools that do not run; the status after it. */
   syncNow(): Promise<SyncStatus>;
   /** The notice after the first sync has been shown. */
   syncNoticeShown(): void;
+  /** Asks for the sync folder (the system's folder dialog) and syncs with it. */
+  syncChooseFolder(): Promise<SyncChoice>;
+  /** Stops syncing (the files in the folder and on this computer stay). */
+  syncStop(): Promise<void>;
 
   // ---------- The app ----------
   /**

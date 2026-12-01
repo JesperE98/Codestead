@@ -47,8 +47,9 @@ export function MainWindowView({ w }: { w: MainWindow }) {
 }
 
 /**
- * The sync's status while signed in (core/HubSync.ts): a cloud with a check (synced), turning arrows (syncing), a
- * line through it (offline) or an exclamation mark (some files failed). It opens the settings, where the account is.
+ * The sync's status while a sync folder is chosen (core/HubSync.ts): a cloud with a check (synced), turning arrows
+ * (syncing), a line through it (the folder cannot be reached) or an exclamation mark (some files failed). It opens the
+ * settings.
  */
 function SyncIcon({ w }: { w: MainWindow }) {
   const s = w.syncStatus;
@@ -58,7 +59,7 @@ function SyncIcon({ w }: { w: MainWindow }) {
   const mark: Record<Exclude<typeof s.state, "off">, string> = {
     synced: "m9.2 13.6 2 2 3.8-3.9",
     syncing: "M9 13.5a3 3 0 0 1 5.2-2M15 13.5a3 3 0 0 1-5.2 2M14.2 9.6v2h-2M9.8 17.4v-2h2",
-    offline: "M4 4l16 16",
+    unreachable: "M4 4l16 16",
     failed: "M12 10.5v3.2M12 15.9v.1",
   };
   return (
