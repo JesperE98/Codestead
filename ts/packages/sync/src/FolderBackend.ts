@@ -1,5 +1,6 @@
 // The synced files in a folder the student chose, such as one that Google Drive, OneDrive or Dropbox keeps in step
-// between their computers (docs/PLAN-SYNK.md): <folder>/<tool>/<name>.json, each file exactly as the tool wrote it.
+// between their computers (docs/PLAN-SYNK.md): <folder>/<tool>/<name>.json, each file as the tool wrote it but indented,
+// so that a student who opens one can read it (the sync engine compares the files as JSON, not as text).
 // The cloud service moves the files; the sync engine merges what another computer wrote.
 //
 // A plain folder has no revisions, so a file's revision is a hash of its text: it changes when another computer's
@@ -27,6 +28,15 @@ export class SyncFolderMissing extends Error {
 /** A number from the text's SHA-256 (52 bits, so it stays an exact integer). */
 export function revisionOf(text: string): number {
   return Number.parseInt(createHash("sha256").update(text, "utf8").digest("hex").slice(0, 13), 16);
+}
+
+/** JSON indented by two spaces, one value per line; text that is not JSON is kept as it is. */
+export function readable(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2) + "\n";
+  } catch {
+    return text;
+  }
 }
 
 export class FolderBackend implements SyncBackend {
@@ -90,8 +100,9 @@ export class FolderBackend implements SyncBackend {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     // A hidden temporary file, renamed into place: the cloud service never sees half a file.
     const tmp = path.join(path.dirname(file), `.${name}.json.tmp`);
-    fs.writeFileSync(tmp, text, "utf8");
+    const written = readable(text);
+    fs.writeFileSync(tmp, written, "utf8");
     fs.renameSync(tmp, file);
-    return { ok: true, revision: revisionOf(text), updatedAt: fs.statSync(file).mtimeMs };
+    return { ok: true, revision: revisionOf(written), updatedAt: fs.statSync(file).mtimeMs };
   }
 }
