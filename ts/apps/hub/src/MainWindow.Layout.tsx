@@ -193,7 +193,10 @@ function ToolCard({ w, id, name, tool, installed }: { w: MainWindow; id: string;
         : ""
       : w.t("tool.installed", { version: installed.version }) + (updateAvailable ? " · " + w.t("tool.available", { version: tool!.version }) : " · " + w.t("tool.upToDate"));
   const profile = installed !== null ? (w.profiles.get(id) ?? null) : null;
-  const pct = w.busy.get(id);
+  const activity = w.activity.get(id);
+  const pct = activity?.kind === "installing" ? activity.progress : undefined;
+  // While the hub opens, rolls back or uninstalls the tool, its buttons wait.
+  const enabled = activity === undefined;
   const error = w.errors.get(id);
   const icon = toolIcon(id);
 
@@ -223,12 +226,12 @@ function ToolCard({ w, id, name, tool, installed }: { w: MainWindow; id: string;
             </div>
           ) : (
             <>
-              {installed !== null && <Action label={"▶  " + w.t("tool.open")} cls={updateAvailable ? "secondary" : "primary"} onClick={() => void w.open(id, name)} />}
-              {updateAvailable && <Action label={"⬇  " + w.t("tool.update", { version: tool!.version })} cls="primary" onClick={() => void w.install(tool!, asset!)} />}
-              {installed === null && tool !== null && asset !== null && <Action label={"⬇  " + w.t("tool.install")} cls="primary" onClick={() => void w.install(tool, asset)} />}
+              {installed !== null && <Action label={"▶  " + w.t("tool.open")} cls={updateAvailable ? "secondary" : "primary"} enabled={enabled} onClick={() => void w.open(id, name)} />}
+              {updateAvailable && <Action label={"⬇  " + w.t("tool.update", { version: tool!.version })} cls="primary" enabled={enabled} onClick={() => void w.install(tool!, asset!)} />}
+              {installed === null && tool !== null && asset !== null && <Action label={"⬇  " + w.t("tool.install")} cls="primary" enabled={enabled} onClick={() => void w.install(tool, asset)} />}
               {tool !== null && (tool.changes?.length ?? 0) > 0 && <Action label={w.t("tool.whatsNew")} cls="flat" onClick={() => w.showNews(tool.name, MainWindow.entries(tool).slice(0, 5))} />}
-              {installed?.previous != null && <Action label={"↶  " + w.t("tool.rollback", { version: installed.previous })} cls="flat" onClick={() => void w.rollBack(id)} />}
-              {installed !== null && <Action label={w.t("tool.uninstall")} cls="danger-outline" onClick={() => w.confirmUninstall(id, name)} />}
+              {installed?.previous != null && <Action label={"↶  " + w.t("tool.rollback", { version: installed.previous })} cls="flat" enabled={enabled} onClick={() => void w.rollBack(id)} />}
+              {installed !== null && <Action label={w.t("tool.uninstall")} cls="danger-outline" enabled={enabled} onClick={() => w.confirmUninstall(id, name)} />}
             </>
           )}
         </div>

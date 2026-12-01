@@ -203,6 +203,54 @@ describe("MainWindowTests", () => {
     expect(card("codestead-linux").getByText("Latest version: 0.6.5")).toBeTruthy();
   });
 
+  it("medan ett verktyg öppnas väntar dess andra knappar, och två klick öppnar det en gång", async () => {
+    const api = new FakeApi();
+    let started: () => void = () => {};
+    api.launch = async (id: string) => {
+      api.launched.push(id);
+      await new Promise<void>((r) => (started = r)); // its sync, then the start
+      return { value: null };
+    };
+    const { w } = await open(api);
+    await act(async () => fireEvent.click(card("codestead-linux").getByRole("button", { name: /Open/ })));
+    const button = (name: RegExp) => card("codestead-linux").getByRole("button", { name }) as HTMLButtonElement;
+    expect(button(/Open/).disabled).toBe(true);
+    expect(button(/Uninstall/).disabled).toBe(true);
+    expect(button(/Update to 0.6.5/).disabled).toBe(true);
+    await act(() => w.open("codestead-linux", "Codestead Linux"));
+    await act(() => w.install(api.catalog.find("codestead-linux")!, asset));
+    expect(api.launched).toEqual(["codestead-linux"]);
+    expect(api.installedList[0]!.version).toBe("0.6.3");
+    await act(async () => started());
+    expect(button(/Open/).disabled).toBe(false);
+  });
+
+  it("automatiska uppdateringar: en omgång i taget, även när två uppdateringar av katalogen överlappar", async () => {
+    const api = new FakeApi();
+    api.installedList = [...api.installedList, installedTool("codestead-gp", "0.2.4", "Codestead.GP", null, "/x")];
+    const { w } = await open(api);
+    const installs: string[] = [];
+    const install = api.install;
+    // Codestead Linux downloads slowly, Codestead GP fast.
+    api.install = async (id, progress) => {
+      installs.push(id);
+      await new Promise((r) => setTimeout(r, id === "codestead-linux" ? 30 : 1));
+      return install(id, progress);
+    };
+    w.state.autoInstallUpdates = true;
+    // A second refresh starts a round while the first one still downloads Codestead Linux.
+    const first = w.installUpdatesByItself();
+    await new Promise((r) => setTimeout(r, 5));
+    const second = w.installUpdatesByItself();
+    await act(() => Promise.all([first, second]).then(() => {}));
+    expect(installs.sort()).toEqual(["codestead-gp", "codestead-linux"]);
+    expect(card("codestead-linux").getByText("Installed: 0.6.5 · up to date")).toBeTruthy();
+    expect(card("codestead-gp").getByText("Installed: 0.2.5 · up to date")).toBeTruthy();
+    // The next round sees the versions installed now, and has nothing to do.
+    await act(() => w.installUpdatesByItself());
+    expect(installs).toHaveLength(2);
+  });
+
   it("saves the settings in the C# hub's state.json", async () => {
     const { api } = await open();
     act(() => fireEvent.click(screen.getByLabelText("Settings")));
