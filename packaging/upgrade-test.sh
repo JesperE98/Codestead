@@ -124,7 +124,8 @@ install_deps() {
     done
     return 1
   elif command -v dnf >/dev/null; then
-    dnf install -y -q xorg-x11-server-Xvfb python3 procps-ng file fontconfig libX11 libICE libSM libXrandr libXi \
+    # diffutils: the check that the user data is unchanged uses diff, and newer Fedora images lack it.
+    dnf install -y -q xorg-x11-server-Xvfb python3 procps-ng file diffutils fontconfig libX11 libICE libSM libXrandr libXi \
       libXcursor 'libssl.so.3()(64bit)' gtk3 nss mesa-libgbm alsa-lib cups-libs libxkbcommon at-spi2-atk libXcomposite \
       libXdamage libdrm xdg-utils >/dev/null
   else
