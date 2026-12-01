@@ -169,7 +169,8 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Install packaging tools (nfpm, vpk, mksquashfs, xz, zstd)
         run: |
-          curl -sSfL -o /tmp/nfpm.deb "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_amd64.deb"
+          # GitHub's release downloads fail now and then (HTTP 5xx and others): try again rather than fail the build.
+          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o /tmp/nfpm.deb "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_amd64.deb"
           sudo apt-get install -y /tmp/nfpm.deb squashfs-tools xz-utils zstd
           dotnet tool install -g vpk --version "$VPK_VERSION"
       - name: Build Linux artifacts
