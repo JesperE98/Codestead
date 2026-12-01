@@ -69,7 +69,7 @@ export class MainWindow extends Store {
   /** Why it was not turned on. */
   sandboxError: string | null = null;
 
-  /** The sync of the tools' files (core/HubSync.ts), when accounts are offered; null otherwise. */
+  /** The sync of the tools' files (core/HubSync.ts), when syncing is offered; null otherwise. */
   syncStatus: SyncStatus | null = null;
 
   constructor(
@@ -147,7 +147,7 @@ export class MainWindow extends Store {
       setTimeout(() => void runSmokeTest(this), 0);
       return;
     }
-    if (this.info.accounts) {
+    if (this.info.sync) {
       this.api.onSyncStatus((s) => this.syncChanged(s));
       this.syncChanged(await this.api.syncStatus());
     }
@@ -287,7 +287,7 @@ export class MainWindow extends Store {
     const s = this.syncStatus;
     if (s === null || s.state === "off") return "";
     if (s.state === "syncing") return this.t("sync.syncing");
-    if (s.state === "offline") return this.t("sync.offline");
+    if (s.state === "unreachable") return this.t("sync.unreachable");
     if (s.state === "failed") return this.t("sync.failed");
     if (s.lastSynced === null) return this.t("sync.never");
     return this.t("sync.lastSynced", { time: new Date(s.lastSynced).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });

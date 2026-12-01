@@ -1,12 +1,11 @@
 import { type ChildProcess } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { appSelfUpdate, detectNativeInstall, electronGet, launcherOf, type NativeInstall, runVelopackHooks, serveSelfUpdate } from "@codestead/ui/electron-main";
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, shell } from "electron";
 import iconData from "../../../../src/Hub/Codestead.Hub/Assets/icon.png?inline";
-import { SupabaseAuth, SupabaseBackend, type SupabaseConfig, SupabaseHttp } from "@codestead/sync";
-import { NodeFolder } from "@codestead/sync/node";
-import { Account, AccountError, type AccountStatus } from "../src/core/Account.js";
+import { FolderBackend, NodeFolder, SyncFolderMissing } from "@codestead/sync/node";
 import { Catalog } from "../src/core/Catalog.js";
 import { CatalogClient } from "../src/core/CatalogClient.js";
 import { CatalogVerifier } from "../src/core/CatalogVerifier.js";
@@ -20,13 +19,12 @@ import { enableSandbox, processSandboxEnvironment, sandboxStatus } from "../src/
 import { SingleInstance } from "../src/core/SingleInstance.js";
 import { ToolStore } from "../src/core/ToolStore.js";
 import { TraySupport } from "../src/core/TraySupport.js";
-import type { AccountOutcome, CatalogLoad, HubStartInfo, Outcome, TrayMenu } from "../src/HubApi.js";
+import type { CatalogLoad, HubStartInfo, Outcome, SyncChoice, TrayMenu } from "../src/HubApi.js";
 import { HubInfo } from "../src/HubInfo.js";
 import { HubOptions } from "../src/HubOptions.js";
 import { Ipc } from "../src/ipc.js";
 import { FileStorage } from "./FileStorage.js";
 import { HubTray } from "./HubTray.js";
-import { safeSessionVault } from "./SessionVault.js";
 
 // The hub's main process: Program.cs (--version, one hub per user, the options), App.axaml.cs (the window, starting in
 // the background) and the parts of MainWindow that need the file system, the network or processes – the ToolStore,
@@ -56,23 +54,10 @@ const catalogClient = new CatalogClient(http, verifier, join(dataRoot, "hub", "c
 const autostart = new Autostart(HubInfo.id);
 const traySupported = !options.smokeTest && TraySupport.available();
 
-/**
- * The Supabase project for accounts and sync: built in by the release build (VITE_CODESTEAD_SUPABASE_URL and
- * VITE_CODESTEAD_SUPABASE_ANON_KEY), or given by CODESTEAD_SUPABASE_URL and CODESTEAD_SUPABASE_ANON_KEY (a local
- * `supabase start`). Without one there are no accounts.
- */
-function supabaseConfig(): SupabaseConfig | null {
-  const url = process.env.CODESTEAD_SUPABASE_URL || import.meta.env.VITE_CODESTEAD_SUPABASE_URL || "";
-  const anonKey = process.env.CODESTEAD_SUPABASE_ANON_KEY || import.meta.env.VITE_CODESTEAD_SUPABASE_ANON_KEY || "";
-  return url !== "" && anonKey !== "" ? { url, anonKey } : null;
-}
-const supabase = options.smokeTest ? null : supabaseConfig();
-/** Accounts are off by default until sync is finished (docs/PLAN-KONTON-OCH-SYNK.md): CODESTEAD_HUB_ACCOUNTS=1 shows them. */
-const accountsOffered = supabase !== null && process.env.CODESTEAD_HUB_ACCOUNTS === "1";
-/** The student's account (made once the app is ready: safeStorage needs it). */
-let account: Account | null = null;
-/** Syncing the tools' files for the signed-in student (core/HubSync.ts), with the account. */
+/** Syncing the tools' files with the folder the student chose (core/HubSync.ts; docs/PLAN-SYNK.md). */
 let hubSync: HubSync | null = null;
+/** The chosen sync folder (saved in the hub's folder as sync.json), or null. */
+let syncFolder: string | null = null;
 
 /** The last catalog loaded: installs use its packages (C# installs from the catalog the window shows). */
 let catalog: Catalog | null = null;
@@ -86,10 +71,37 @@ const running = new Map<number, ChildProcess>();
 /** How many of each tool run (the sync leaves them alone). */
 const runningTools = new Map<string, number>();
 
-/** Where the sync keeps a student's bases and backups for a tool: <data root>/sync/<user id>/<tool>/. */
-function syncFolder(userId: string, ...parts: string[]): string {
-  if (!/^[A-Za-z0-9-]{1,64}$/.test(userId)) throw new Error(`Not a user id: ${userId}`);
-  return join(dataRoot, "sync", userId, ...parts);
+/** Where the sync keeps its bases and backups for a tool and a sync folder: <data root>/sync/<folder's hash>/<tool>/. */
+function syncState(folder: string, ...parts: string[]): string {
+  return join(dataRoot, "sync", createHash("sha256").update(folder).digest("hex").slice(0, 16), ...parts);
+}
+
+/** The sync folder saved last time, if it still makes sense. */
+function loadSyncFolder(): string | null {
+  try {
+    const v = JSON.parse(new FileStorage(HubInfo.id).loadText("sync") ?? "null") as { folder?: unknown } | null;
+    return typeof v?.folder === "string" && isAbsolute(v.folder) ? v.folder : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The folder is the data root, inside it or around it: the sync would write the tools' files over themselves. */
+function overlapsData(folder: string): boolean {
+  const inside = (outer: string, inner: string) => {
+    const r = relative(outer, inner);
+    return r === "" || (!r.startsWith("..") && !isAbsolute(r));
+  };
+  const a = resolve(folder), b = resolve(dataRoot);
+  return inside(a, b) || inside(b, a);
+}
+
+/** Uses this sync folder from now on (null: stop syncing); the bases of the last one are of no use. */
+function setSyncFolder(folder: string | null): void {
+  syncFolder = folder;
+  new FileStorage(HubInfo.id).saveText("sync", JSON.stringify({ folder }));
+  rmSync(join(dataRoot, "sync"), { recursive: true, force: true });
+  void hubSync?.folderChanged();
 }
 /** Installed as a .deb/.rpm/Arch package (asked of the package manager before the window asks about updates). */
 let nativeInstall: NativeInstall | null = null;
@@ -271,7 +283,7 @@ function registerIpc(): void {
     dataRoot: store.root,
     traySupported,
     autostartSupported: Autostart.supported(),
-    accounts: account !== null,
+    sync: hubSync !== null,
   };
   ipcMain.handle(Ipc.info, () => info);
 
@@ -379,47 +391,24 @@ function registerIpc(): void {
     outcome(() => enableSandbox(store.root, { makeFolder: (path) => mkdirSync(path, { recursive: true }) })),
   );
 
-  // The student's account (core/Account.ts).
-  const signedOut: AccountStatus = { email: null, remembered: false };
-  const accountOutcome = async <T>(action: (a: Account) => Promise<T>): Promise<AccountOutcome<T>> => {
-    try {
-      if (account === null) throw new AccountError("other", "Accounts are not available in this build.");
-      return { value: await action(account) };
-    } catch (e) {
-      return { error: messageOf(e), problem: e instanceof AccountError ? e.problem : "other" };
-    }
-  };
-  ipcMain.handle(Ipc.accountStatus, () => account?.status ?? signedOut);
-  ipcMain.handle(Ipc.accountSendCode, (_e, email: unknown) => accountOutcome(async (a) => (await a.sendCode(String(email)), null)));
-  ipcMain.handle(Ipc.accountVerifyCode, (_e, email: unknown, code: unknown) =>
-    accountOutcome(async (a) => {
-      const status = await a.verifyCode(String(email), String(code));
-      void hubSync?.signedInChanged();
-      return status;
-    }),
-  );
-  ipcMain.handle(Ipc.accountSignOut, async () => {
-    await account?.signOut();
-    void hubSync?.signedInChanged();
-    return account?.status ?? signedOut;
-  });
-  ipcMain.handle(Ipc.accountDelete, () =>
-    accountOutcome(async (a) => {
-      const userId = a.userId;
-      await a.deleteAccount();
-      // The bases of a deleted account are of no use (the tools' files stay).
-      if (userId !== null) rmSync(syncFolder(userId), { recursive: true, force: true });
-      void hubSync?.signedInChanged();
-      return a.status;
-    }),
-  );
-
   // Syncing the tools' files (core/HubSync.ts).
-  const syncOff = { state: "off", lastSynced: null, notice: false } as const;
+  const syncOff = { state: "off", folder: null, lastSynced: null, notice: false } as const;
   ipcMain.handle(Ipc.syncStatus, () => hubSync?.status ?? syncOff);
   ipcMain.handle(Ipc.syncNow, async () => {
     await hubSync?.sync().catch(() => {});
     return hubSync?.status ?? syncOff;
+  });
+  ipcMain.handle(Ipc.syncChooseFolder, async (): Promise<SyncChoice> => {
+    if (hubSync === null || window === null) return "cancelled";
+    const r = await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"], defaultPath: syncFolder ?? undefined });
+    const folder = r.canceled ? null : (r.filePaths[0] ?? null);
+    if (folder === null) return "cancelled";
+    if (overlapsData(folder)) return "data-folder";
+    setSyncFolder(folder);
+    return "chosen";
+  });
+  ipcMain.handle(Ipc.syncStop, () => {
+    if (syncFolder !== null) setSyncFolder(null);
   });
   ipcMain.on(Ipc.syncNoticeShown, () => hubSync?.noticeShown());
 
@@ -472,19 +461,18 @@ async function main(): Promise<void> {
     tray.onOpenRequested = (id) => send(Ipc.openRequested, id);
   }
   nativeInstall = await native;
-  if (accountsOffered && supabase !== null) {
-    const http = new SupabaseHttp(supabase, (url, init) => net.fetch(url, init));
-    const signedIn = new Account(new SupabaseAuth(http), safeSessionVault(new FileStorage(HubInfo.id).directory));
-    account = signedIn;
+  if (!options.smokeTest) {
+    syncFolder = loadSyncFolder();
     hubSync = new HubSync({
-      userId: () => signedIn.userId,
-      backend: () => new SupabaseBackend(http, () => signedIn.accessToken(), process.platform),
-      folders: (tool, userId) => ({
+      folder: () => syncFolder,
+      backend: (folder) => new FolderBackend(folder),
+      folders: (tool, folder) => ({
         tool,
         files: new NodeFolder(new FileStorage(tool).directory),
-        bases: new NodeFolder(syncFolder(userId, tool, "base")),
-        backups: new NodeFolder(syncFolder(userId, tool, "backup")),
+        bases: new NodeFolder(syncState(folder, tool, "base")),
+        backups: new NodeFolder(syncState(folder, tool, "backup")),
       }),
+      unreachable: (e) => e instanceof SyncFolderMissing,
       running: (tool) => runningTools.has(tool),
     });
     hubSync.onStatus((status) => send(Ipc.syncStatusChanged, status));

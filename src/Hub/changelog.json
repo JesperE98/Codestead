@@ -1,28 +1,28 @@
 [
   {
     "version": "0.2.10",
-    "date": "2026-11-30",
+    "date": "2026-12-01",
     "changes": {
       "en": [
-        "**Groundwork for accounts and sync**: the hub can now sign you in with a code sent by e-mail and keep your progress in step between your computers. It is not switched on yet – that comes in a later version."
+        "**Sync between your computers**: under Settings → Sync, choose a folder that Google Drive, OneDrive, Dropbox or a similar service keeps in step – the same folder on each computer – and your progress in Codestead Linux and Codestead GP follows you. No account is needed: the files stay in your own cloud service. An icon next to the settings shows when it was last synced."
       ],
       "sv": [
-        "**Förberedelser för konton och synk**: hubben kan nu logga in dig med en kod som skickas via e-post och hålla dina framsteg i takt mellan dina datorer. Det är inte påslaget än – det kommer i en senare version."
+        "**Synk mellan dina datorer**: under Inställningar → Synk väljer du en mapp som Google Drive, OneDrive, Dropbox eller en liknande tjänst håller i takt – samma mapp på varje dator – så följer dina framsteg i Codestead Linux och Codestead GP med. Inget konto behövs: filerna ligger i din egen molntjänst. En ikon bredvid inställningarna visar när det senast synkades."
       ],
       "de": [
-        "**Vorbereitung für Konten und Synchronisierung**: Der Hub kann dich jetzt mit einem per E-Mail gesendeten Code anmelden und deinen Fortschritt zwischen deinen Computern abgleichen. Das ist noch nicht eingeschaltet – das kommt in einer späteren Version."
+        "**Synchronisierung zwischen deinen Computern**: Wähle unter Einstellungen → Synchronisierung einen Ordner, den Google Drive, OneDrive, Dropbox oder ein ähnlicher Dienst abgleicht – auf jedem Computer denselben –, und dein Fortschritt in Codestead Linux und Codestead GP begleitet dich. Ein Konto ist nicht nötig: Die Dateien bleiben in deinem eigenen Cloud-Dienst. Ein Symbol neben den Einstellungen zeigt, wann zuletzt synchronisiert wurde."
       ],
       "fr": [
-        "**Préparation des comptes et de la synchronisation** : le hub peut désormais vous connecter avec un code envoyé par e-mail et garder votre progression à jour entre vos ordinateurs. Ce n'est pas encore activé : cela arrivera dans une version ultérieure."
+        "**Synchronisation entre vos ordinateurs** : dans Paramètres → Synchronisation, choisissez un dossier que Google Drive, OneDrive, Dropbox ou un service semblable tient à jour (le même dossier sur chaque ordinateur), et votre progression dans Codestead Linux et Codestead GP vous suit. Aucun compte n'est nécessaire : les fichiers restent dans votre propre service cloud. Une icône à côté des paramètres indique la dernière synchronisation."
       ],
       "es": [
-        "**Preparativos para las cuentas y la sincronización**: el hub ya puede iniciar tu sesión con un código enviado por correo electrónico y mantener tu progreso al día entre tus ordenadores. Todavía no está activado: llegará en una versión posterior."
+        "**Sincronización entre tus ordenadores**: en Ajustes → Sincronización, elige una carpeta que Google Drive, OneDrive, Dropbox o un servicio parecido mantenga al día (la misma carpeta en cada ordenador) y tu progreso en Codestead Linux y Codestead GP te acompaña. No hace falta ninguna cuenta: los archivos se quedan en tu propio servicio en la nube. Un icono junto a los ajustes muestra cuándo se sincronizó por última vez."
       ],
       "zh": [
-        "**为账户和同步做准备**：Hub 现在可以用通过电子邮件发送的验证码为你登录，并在你的不同电脑之间同步学习进度。此功能尚未开启，将在以后的版本中推出。"
+        "**在你的电脑之间同步**：在“设置 → 同步”中选择一个由 Google Drive、OneDrive、Dropbox 或类似服务保持同步的文件夹（每台电脑选同一个文件夹），你在 Codestead Linux 和 Codestead GP 中的学习进度就会随你而行。无需账户：文件保存在你自己的云服务中。设置旁边的图标会显示上次同步的时间。"
       ],
       "ja": [
-        "**アカウントと同期の準備**: ハブがメールで届くコードでサインインし、複数のコンピューター間で学習の進み具合をそろえられるようになりました。まだ有効にはなっていません。今後のバージョンで有効になります。"
+        "**コンピューター間の同期**: 設定 → 同期で、Google Drive、OneDrive、Dropbox などのサービスが同期しているフォルダーを選ぶと（どのコンピューターでも同じフォルダー）、Codestead Linux と Codestead GP の学習の進み具合が引き継がれます。アカウントは不要で、ファイルはあなた自身のクラウドサービスに保存されます。設定の横のアイコンに最後に同期した時刻が表示されます。"
       ]
     }
   },

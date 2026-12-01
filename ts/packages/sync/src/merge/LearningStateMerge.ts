@@ -2,7 +2,7 @@ import { type Json, type JsonRecord, tryParse } from "../Json.js";
 import { counter, earliest, type FieldGroup, map, max, type MergeContext, newest, record, type Rule, set, type Side } from "./Rules.js";
 
 // The three-way merge of a learning tool's state.json (LearningState and its GameState in @codestead/learning), field
-// by field – see "Sammanslagning av state.json" in docs/PLAN-KONTON-OCH-SYNK.md. It works on the parsed JSON, not on
+// by field – see "Sammanslagning av state.json" in docs/PLAN-SYNK.md. It works on the parsed JSON, not on
 // LearningState, so fields a newer version adds are kept, and the result keeps the file's field order.
 
 const byDay = (field: string, then: string): FieldGroup["pick"] => (l, r, ctx) => {

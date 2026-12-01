@@ -1,4 +1,4 @@
-// Which of a tool's saved files are synced and how (the table "Vad synkas" in docs/PLAN-KONTON-OCH-SYNK.md). Files that
+// Which of a tool's saved files are synced and how (the table "Vad synkas" in docs/PLAN-SYNK.md). Files that
 // belong to one computer – paths (folders, ide, mainfiles), "what's new", the hub's own settings – and the derived
 // profile.json are not synced.
 

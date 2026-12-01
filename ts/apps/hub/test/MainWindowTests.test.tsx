@@ -6,9 +6,8 @@ import { CatalogChange } from "../src/core/CatalogChange.js";
 import { CatalogTool } from "../src/core/CatalogTool.js";
 import { type InstalledTool, installedTool } from "../src/core/InstalledTool.js";
 import type { SandboxStatus } from "../src/core/SandboxProfile.js";
-import type { AccountStatus } from "../src/core/Account.js";
 import type { SyncStatus } from "../src/core/HubSync.js";
-import type { AccountOutcome, HubApi, HubStartInfo, Outcome, TrayMenu } from "../src/HubApi.js";
+import type { HubApi, HubStartInfo, Outcome, SyncChoice, TrayMenu } from "../src/HubApi.js";
 import { MainWindow } from "../src/MainWindow.js";
 import { MainWindowView } from "../src/MainWindow.Layout.js";
 import { noSelfUpdate } from "../src/SelfUpdate.js";
@@ -85,28 +84,7 @@ class FakeApi implements HubApi {
     if ("value" in this.sandboxResult) this.sandbox = this.sandboxResult.value;
     return this.sandboxResult;
   };
-  account: AccountStatus = { email: null, remembered: true };
-  accountCalls: string[] = [];
-  accountStatus = () => Promise.resolve(this.account);
-  accountSendCode = async (email: string): Promise<AccountOutcome<null>> => {
-    this.accountCalls.push(`send ${email}`);
-    return { value: null };
-  };
-  accountVerifyCode = async (email: string, code: string): Promise<AccountOutcome<AccountStatus>> => {
-    this.accountCalls.push(`verify ${email} ${code}`);
-    if (code.replace(/\s+/g, "") !== "123456") return { error: "Token has expired or is invalid", problem: "code" };
-    this.account = { email, remembered: true };
-    return { value: this.account };
-  };
-  accountSignOut = async () => {
-    this.accountCalls.push("signOut");
-    return (this.account = { email: null, remembered: true });
-  };
-  accountDelete = async (): Promise<AccountOutcome<AccountStatus>> => {
-    this.accountCalls.push("delete");
-    return { value: (this.account = { email: null, remembered: true }) };
-  };
-  sync: SyncStatus = { state: "off", lastSynced: null, notice: false };
+  sync: SyncStatus = { state: "off", folder: null, lastSynced: null, notice: false };
   private readonly syncListeners: ((s: SyncStatus) => void)[] = [];
   syncNowCalls = 0;
   noticesShown = 0;
@@ -120,6 +98,18 @@ class FakeApi implements HubApi {
     this.noticesShown++;
     this.sync = { ...this.sync, notice: false };
   };
+  /** What the folder dialog gives, in turn: a folder, Cancel or the hub's data folder. */
+  choices: { choice: SyncChoice; folder?: string }[] = [];
+  syncChooseFolder = async (): Promise<SyncChoice> => {
+    const next = this.choices.shift() ?? { choice: "cancelled" };
+    if (next.choice === "chosen") this.emitSync({ state: "synced", folder: next.folder ?? null, lastSynced: null, notice: false });
+    return next.choice;
+  };
+  syncStopCalls = 0;
+  syncStop = async () => {
+    this.syncStopCalls++;
+    this.emitSync({ state: "off", folder: null, lastSynced: null, notice: false });
+  };
   /** The main process tells the window the sync's status. */
   emitSync(status: SyncStatus): void {
     this.sync = status;
@@ -132,7 +122,7 @@ class FakeApi implements HubApi {
   quit = () => {};
 }
 
-const startInfo: HubStartInfo = { smokeTest: false, background: false, catalog: null, install: null, rid: "linux-x64", dataRoot: "/data/codestead", traySupported: true, autostartSupported: true, accounts: false };
+const startInfo: HubStartInfo = { smokeTest: false, background: false, catalog: null, install: null, rid: "linux-x64", dataRoot: "/data/codestead", traySupported: true, autostartSupported: true, sync: false };
 
 async function open(api = new FakeApi(), selfUpdate: SelfUpdate = noSelfUpdate, info: HubStartInfo = startInfo) {
   const w = new MainWindow(api, info, selfUpdate);
@@ -278,65 +268,48 @@ describe("MainWindowTests", () => {
     expect(screen.queryByText("Turn on Chromium's sandbox for your tools?")).toBeNull();
   });
 
-  it("shows no account in the settings unless accounts are offered", async () => {
+  it("shows no sync in the settings unless syncing is offered", async () => {
     await open();
     await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
     expect(screen.getByText("Appearance")).toBeTruthy();
-    expect(screen.queryByText("Account")).toBeNull();
+    expect(screen.queryByText("Sync")).toBeNull();
     expect(document.querySelector(".hub-sync")).toBeNull();
   });
 
-  it("signs in with a code from the mail, and signs out", async () => {
-    const { api } = await open(new FakeApi(), noSelfUpdate, { ...startInfo, accounts: true });
-    await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
-    expect(screen.getByText("Account")).toBeTruthy();
-    expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
-
-    act(() => fireEvent.change(screen.getByLabelText("E-mail address"), { target: { value: "a@example.com" } }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send code" })));
-    expect(screen.getByText("We sent a six-digit code to a@example.com. Type it here – it works for 15 minutes.")).toBeTruthy();
-
-    act(() => fireEvent.change(screen.getByLabelText("Code"), { target: { value: "000000" } }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in" })));
-    expect(screen.getByRole("alert").textContent).toBe("The code is wrong or has run out. Check it, or send a new one.");
-
-    act(() => fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123 456" } }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in" })));
-    expect(screen.getByText("Signed in as a@example.com")).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
-
-    // Deleting asks first; Cancel keeps the account.
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Delete account" })));
-    expect(screen.getByText(/^Delete your account and the progress saved with it\?/)).toBeTruthy();
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Cancel" })));
-
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign out" })));
-    expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
-    expect(api.accountCalls).toEqual(["send a@example.com", "verify a@example.com 000000", "verify a@example.com 123 456", "signOut"]);
-  });
-
-  it("deletes the account after asking", async () => {
+  it("chooses a sync folder, refuses the hub's data folder, and stops syncing", async () => {
     const api = new FakeApi();
-    api.account = { email: "a@example.com", remembered: false };
-    await open(api, noSelfUpdate, { ...startInfo, accounts: true });
+    api.choices = [{ choice: "cancelled" }, { choice: "data-folder" }, { choice: "chosen", folder: "G:\My Drive\Codestead" }];
+    await open(api, noSelfUpdate, { ...startInfo, sync: true });
+    expect(document.querySelector(".hub-sync")).toBeNull();
     await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
-    expect(screen.getByText(/^This computer has no safe place for the sign-in/)).toBeTruthy();
+    expect(screen.getByText("Sync")).toBeTruthy();
+    expect(screen.getByText(/^Keep the same progress on all your computers/)).toBeTruthy();
 
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Delete account" })));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete my account" })));
-    expect(api.accountCalls).toEqual(["delete"]);
-    expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Choose folder …" })));
+    expect(screen.queryByText(/hub's own data folder/)).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Choose folder …" })));
+    expect(screen.getByText("That is the hub's own data folder. Choose a folder in your cloud service instead.")).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Choose folder …" })));
+    expect(screen.getByText("Syncing with the folder")).toBeTruthy();
+    expect(screen.getByText("G:\My Drive\Codestead")).toBeTruthy();
+    expect(screen.getByText("Not synced yet.")).toBeTruthy();
+    expect(screen.queryByText(/hub's own data folder/)).toBeNull();
+    expect(document.querySelector(".hub-sync")).not.toBeNull();
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop syncing" })));
+    expect(api.syncStopCalls).toBe(1);
+    expect(screen.getByRole("button", { name: "Choose folder …" })).toBeTruthy();
+    expect(document.querySelector(".hub-sync")).toBeNull();
   });
 
   it("shows the sync's status, says once that progress came from other computers, and syncs on request", async () => {
     const api = new FakeApi();
-    api.account = { email: "a@example.com", remembered: true };
-    api.sync = { state: "syncing", lastSynced: null, notice: false };
-    await open(api, noSelfUpdate, { ...startInfo, accounts: true });
+    api.sync = { state: "syncing", folder: "/home/a/Dropbox/Codestead", lastSynced: null, notice: false };
+    await open(api, noSelfUpdate, { ...startInfo, sync: true });
     expect(screen.getByRole("button", { name: "Syncing …" }).getAttribute("data-sync")).toBe("syncing");
 
     const at = new Date(2026, 10, 30, 14, 5).getTime();
-    act(() => api.emitSync({ state: "synced", lastSynced: at, notice: true }));
+    act(() => api.emitSync({ state: "synced", folder: "/home/a/Dropbox/Codestead", lastSynced: at, notice: true }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Your progress is here")).toBeTruthy();
     expect(api.noticesShown).toBe(1);
@@ -352,9 +325,9 @@ describe("MainWindowTests", () => {
     expect(api.syncNowCalls).toBe(1);
     act(() => fireEvent.keyDown(document, { key: "Escape" }));
 
-    act(() => api.emitSync({ state: "offline", lastSynced: at, notice: false }));
-    expect(screen.getByRole("button", { name: "No connection. Your progress is synced when you are online again." })).toBeTruthy();
-    act(() => api.emitSync({ state: "off", lastSynced: null, notice: false }));
+    act(() => api.emitSync({ state: "unreachable", folder: "/home/a/Dropbox/Codestead", lastSynced: at, notice: false }));
+    expect(screen.getByRole("button", { name: "The sync folder cannot be reached. Is the drive connected and the cloud service running?" })).toBeTruthy();
+    act(() => api.emitSync({ state: "off", folder: null, lastSynced: null, notice: false }));
     expect(document.querySelector(".hub-sync")).toBeNull();
     expect(api.noticesShown).toBe(1);
   });
