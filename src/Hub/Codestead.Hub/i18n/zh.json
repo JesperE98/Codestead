@@ -102,5 +102,13 @@
   "account.problemRate": "发送的验证码太多了。请稍等片刻再试。",
   "account.problemOffline": "无法连接服务器。请检查网络连接后重试。",
   "account.problemSignedOut": "你已退出登录。请重新登录。",
-  "account.failed": "出错了：{error}"
+  "account.failed": "出错了：{error}",
+  "sync.never": "尚未同步。",
+  "sync.lastSynced": "上次同步：{time}。",
+  "sync.syncing": "正在同步…",
+  "sync.offline": "没有网络连接。重新联网后，你的学习进度会自动同步。",
+  "sync.failed": "部分文件未能同步。Hub 稍后会再试。",
+  "sync.now": "立即同步",
+  "sync.noticeTitle": "你的学习进度已同步",
+  "sync.noticeText": "已获取你在其他电脑上的学习进度。下次打开工具时就能看到。"
 }

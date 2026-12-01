@@ -102,5 +102,13 @@
   "account.problemRate": "送信されたコードが多すぎます。しばらく待ってからもう一度お試しください。",
   "account.problemOffline": "サーバーに接続できませんでした。接続を確認して、もう一度お試しください。",
   "account.problemSignedOut": "サインアウトされました。もう一度サインインしてください。",
-  "account.failed": "問題が発生しました：{error}"
+  "account.failed": "問題が発生しました：{error}",
+  "sync.never": "まだ同期されていません。",
+  "sync.lastSynced": "最終同期: {time}",
+  "sync.syncing": "同期中…",
+  "sync.offline": "接続がありません。オンラインに戻ると進み具合が同期されます。",
+  "sync.failed": "一部のファイルを同期できませんでした。ハブがあとでもう一度試します。",
+  "sync.now": "今すぐ同期",
+  "sync.noticeTitle": "進み具合が届きました",
+  "sync.noticeText": "ほかのコンピューターでの進み具合を取得しました。次にツールを開くと反映されます。"
 }

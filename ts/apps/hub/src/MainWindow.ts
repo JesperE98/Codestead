@@ -4,6 +4,7 @@ import hubChangelog from "../../../../src/Hub/changelog.json?raw";
 import { Catalog } from "./core/Catalog.js";
 import type { CatalogAsset } from "./core/CatalogAsset.js";
 import type { CatalogTool } from "./core/CatalogTool.js";
+import type { SyncStatus } from "./core/HubSync.js";
 import type { InstalledTool } from "./core/InstalledTool.js";
 import type { SandboxState } from "./core/SandboxProfile.js";
 import { SemVer } from "./core/SemVer.js";
@@ -11,7 +12,7 @@ import type { HubApi, HubStartInfo } from "./HubApi.js";
 import { HubInfo } from "./HubInfo.js";
 import { HubState } from "./HubState.js";
 import { HubStrings } from "./HubStrings.js";
-import { openSettings } from "./MainWindow.Settings.js";
+import { openSettings, showSyncNotice } from "./MainWindow.Settings.js";
 import { runSmokeTest } from "./MainWindow.SmokeTest.js";
 
 // MainWindow.cs, MainWindow.Tools.cs (checking the catalog and installing, opening, updating, rolling back and
@@ -67,6 +68,9 @@ export class MainWindow extends Store {
   sandboxBusy = false;
   /** Why it was not turned on. */
   sandboxError: string | null = null;
+
+  /** The sync of the tools' files (core/HubSync.ts), when accounts are offered; null otherwise. */
+  syncStatus: SyncStatus | null = null;
 
   constructor(
     readonly api: HubApi,
@@ -142,6 +146,10 @@ export class MainWindow extends Store {
       // After the window has finished opening.
       setTimeout(() => void runSmokeTest(this), 0);
       return;
+    }
+    if (this.info.accounts) {
+      this.api.onSyncStatus((s) => this.syncChanged(s));
+      this.syncChanged(await this.api.syncStatus());
     }
     this.sandbox = await this.api.sandboxStatus().then(
       (s) => s.state,
@@ -265,6 +273,35 @@ export class MainWindow extends Store {
 
   openSettings(): void {
     openSettings(this);
+  }
+
+  // ---------- Syncing (core/HubSync.ts) ----------
+
+  /** "Sync now". */
+  async syncNow(): Promise<void> {
+    this.syncChanged(await this.api.syncNow());
+  }
+
+  /** What the status icon and the settings say about the sync. */
+  syncText(): string {
+    const s = this.syncStatus;
+    if (s === null || s.state === "off") return "";
+    if (s.state === "syncing") return this.t("sync.syncing");
+    if (s.state === "offline") return this.t("sync.offline");
+    if (s.state === "failed") return this.t("sync.failed");
+    if (s.lastSynced === null) return this.t("sync.never");
+    return this.t("sync.lastSynced", { time: new Date(s.lastSynced).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+  }
+
+  private syncChanged(status: SyncStatus): void {
+    this.syncStatus = status;
+    if (status.notice) {
+      // The first sync on this computer brought progress from other computers: say so once.
+      this.api.syncNoticeShown();
+      this.syncStatus = { ...status, notice: false };
+      this.overlay.showWhenFree(() => showSyncNotice(this));
+    }
+    this.render();
   }
 
   // ---------- Chromium's sandbox for the tools (core/SandboxProfile.ts) ----------

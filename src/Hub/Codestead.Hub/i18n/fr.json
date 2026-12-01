@@ -102,5 +102,13 @@
   "account.problemRate": "Trop de codes ont été envoyés. Patientez un peu et réessayez.",
   "account.problemOffline": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
   "account.problemSignedOut": "Vous avez été déconnecté. Connectez-vous à nouveau.",
-  "account.failed": "Un problème est survenu : {error}"
+  "account.failed": "Un problème est survenu : {error}",
+  "sync.never": "Pas encore synchronisé.",
+  "sync.lastSynced": "Dernière synchronisation {time}.",
+  "sync.syncing": "Synchronisation …",
+  "sync.offline": "Pas de connexion. Votre progression sera synchronisée dès que vous serez de nouveau en ligne.",
+  "sync.failed": "Certains fichiers n'ont pas pu être synchronisés. Le hub réessaiera plus tard.",
+  "sync.now": "Synchroniser maintenant",
+  "sync.noticeTitle": "Votre progression est là",
+  "sync.noticeText": "Votre progression sur vos autres ordinateurs a été récupérée. Vous la verrez la prochaine fois que vous ouvrirez un outil."
 }

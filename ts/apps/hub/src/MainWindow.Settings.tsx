@@ -11,6 +11,28 @@ export function openSettings(w: MainWindow): void {
   w.overlay.showDialog(<SettingsPanel w={w} />, () => w.overlay.closeDialog(), 600);
 }
 
+/** After the first sync on this computer: the progress from the student's other computers is here now. */
+export function showSyncNotice(w: MainWindow): void {
+  const close = () => w.overlay.closeDialog();
+  w.overlay.showDialog(
+    <div className="cs-stack" style={{ gap: 12 }} data-dialog="sync-notice">
+      <div className="cs-text" style={{ fontSize: 19, fontWeight: 700 }}>
+        {w.t("sync.noticeTitle")}
+      </div>
+      <div className="cs-text" style={{ lineHeight: "22px" }}>
+        {w.t("sync.noticeText")}
+      </div>
+      <div className="cs-row" style={{ justifyContent: "flex-end", marginTop: 8 }}>
+        <button type="button" className="primary" onClick={close}>
+          {w.t("whatsnew.close")}
+        </button>
+      </div>
+    </div>,
+    close,
+    440,
+  );
+}
+
 /** The settings dialog. It follows the window's state, so a change shows at once (C# opens the dialog again). */
 function SettingsPanel({ w }: { w: MainWindow }) {
   useStore(w);
@@ -128,9 +150,11 @@ function AccountSection({ w }: { w: MainWindow }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const syncState = w.syncStatus?.state;
   useEffect(() => {
+    // Again when the sync finds the sign-in no longer valid (it goes "off").
     void w.api.accountStatus().then(setStatus);
-  }, [w]);
+  }, [w, syncState === "off"]);
 
   const run = async <T,>(request: () => Promise<AccountOutcome<T>>, done: (value: T) => void) => {
     setBusy(true);
@@ -163,6 +187,16 @@ function AccountSection({ w }: { w: MainWindow }) {
       <div className="hub-account">
         {UiParts.text(w.t("account.signedIn", { email: status.email }), 13)}
         {!status.remembered && UiParts.text(w.t("account.notRemembered"), 12.5, undefined, "muted")}
+        {w.syncStatus !== null && w.syncStatus.state !== "off" && (
+          <div className="hub-account-row">
+            <span className="cs-text muted hub-sync-text" style={{ fontSize: 12.5 }}>
+              {w.syncText()}
+            </span>
+            <button type="button" className="secondary" disabled={busy || syncState === "syncing"} onClick={() => void w.syncNow()}>
+              {w.t("sync.now")}
+            </button>
+          </div>
+        )}
         {confirmDelete ? (
           <>
             {UiParts.text(w.t("account.deleteConfirm"), 13)}

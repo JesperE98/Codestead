@@ -1,5 +1,6 @@
 import type { SelfUpdate, Storage } from "@codestead/ui";
 import type { AccountProblem, AccountStatus } from "./core/Account.js";
+import type { SyncStatus } from "./core/HubSync.js";
 import type { InstalledTool } from "./core/InstalledTool.js";
 import type { SandboxStatus } from "./core/SandboxProfile.js";
 
@@ -100,6 +101,15 @@ export interface HubApi {
   accountSignOut(): Promise<AccountStatus>;
   /** Deletes the account and everything synced with it (the files on this computer stay). */
   accountDelete(): Promise<AccountOutcome<AccountStatus>>;
+
+  // ---------- Syncing the tools' files (core/HubSync.ts; only when info().accounts) ----------
+  syncStatus(): Promise<SyncStatus>;
+  /** Called when the sync starts, ends or the student signs in or out. */
+  onSyncStatus(listener: (status: SyncStatus) => void): void;
+  /** "Sync now": syncs the tools that do not run; the status after it. */
+  syncNow(): Promise<SyncStatus>;
+  /** The notice after the first sync has been shown. */
+  syncNoticeShown(): void;
 
   // ---------- The app ----------
   /**

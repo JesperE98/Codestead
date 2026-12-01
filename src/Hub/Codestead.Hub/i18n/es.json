@@ -102,5 +102,13 @@
   "account.problemRate": "Se han enviado demasiados códigos. Espera un poco y vuelve a intentarlo.",
   "account.problemOffline": "No se pudo conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.",
   "account.problemSignedOut": "Se ha cerrado tu sesión. Vuelve a iniciar sesión.",
-  "account.failed": "Algo salió mal: {error}"
+  "account.failed": "Algo salió mal: {error}",
+  "sync.never": "Todavía no se ha sincronizado.",
+  "sync.lastSynced": "Última sincronización {time}.",
+  "sync.syncing": "Sincronizando …",
+  "sync.offline": "Sin conexión. Tu progreso se sincronizará cuando vuelvas a estar en línea.",
+  "sync.failed": "Algunos archivos no se pudieron sincronizar. El hub lo intentará de nuevo más tarde.",
+  "sync.now": "Sincronizar ahora",
+  "sync.noticeTitle": "Tu progreso está aquí",
+  "sync.noticeText": "Se ha traído tu progreso de tus otros ordenadores. Lo verás la próxima vez que abras una herramienta."
 }

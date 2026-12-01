@@ -64,6 +64,11 @@ export class Account {
     return this.session !== null;
   }
 
+  /** The signed-in student's id (Supabase's user id), or null. */
+  get userId(): string | null {
+    return this.session?.userId ?? null;
+  }
+
   /** Mails a six-digit code to the address. */
   async sendCode(email: string): Promise<void> {
     const address = email.trim();

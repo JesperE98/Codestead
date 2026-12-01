@@ -102,5 +102,13 @@
   "account.problemRate": "För många koder har skickats. Vänta en stund och försök igen.",
   "account.problemOffline": "Det gick inte att nå servern. Kontrollera din anslutning och försök igen.",
   "account.problemSignedOut": "Du har loggats ut. Logga in igen.",
-  "account.failed": "Något gick fel: {error}"
+  "account.failed": "Något gick fel: {error}",
+  "sync.never": "Inte synkat än.",
+  "sync.lastSynced": "Senast synkat {time}.",
+  "sync.syncing": "Synkar …",
+  "sync.offline": "Ingen anslutning. Dina framsteg synkas när du är uppkopplad igen.",
+  "sync.failed": "Några filer kunde inte synkas. Hubben försöker igen senare.",
+  "sync.now": "Synka nu",
+  "sync.noticeTitle": "Dina framsteg är här",
+  "sync.noticeText": "Dina framsteg från dina andra datorer har hämtats. Du ser dem nästa gång du öppnar ett verktyg."
 }
