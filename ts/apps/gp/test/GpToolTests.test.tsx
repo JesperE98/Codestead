@@ -58,8 +58,9 @@ function testHost() {
   const answers = { file: null as string | null, folder: null as string | null };
   const asked: { kind: "file" | "folder"; title: string; startFolder: string | null }[] = [];
   const copied: string[] = [];
+  const course: CourseHost = { ...inProcess };
   const host: GpHost = {
-    course: inProcess,
+    course,
     fs: nodeFileSystem()!,
     pickFile: async (title, _filters, startFolder) => {
       asked.push({ kind: "file", title, startFolder });
@@ -71,7 +72,7 @@ function testHost() {
     },
     copyText: async (text) => void copied.push(text),
   };
-  return { host, answers, asked, copied };
+  return { host, answers, asked, copied, course };
 }
 
 /** A window with the GP tool, in English (and OpenGL) unless the storage says otherwise. */
@@ -432,6 +433,29 @@ describe("GpToolTests", () => {
     // Without old code there is no such note.
     act(() => w.navigate("hello-window"));
     expect(screen.queryByText(t("yourProject.oldCode"))).toBeNull();
+  });
+
+  it("en sparning som blir klar efter att eleven bytt kapitel ger det sparade kapitlet huvudfilen, inte det som visas", async () => {
+    const storage = new MemoryStorage();
+    const start = GpCourse.startProject("hello-triangle", "opengl");
+    storage.saveText("project.opengl.hello-triangle", JSON.stringify(Object.fromEntries(start.files)));
+    const { tool, w, answers, course } = open(storage);
+    // The save waits (behind other work in the worker) until the test lets it finish.
+    let finish: () => void = () => {};
+    const saved = new Promise<void>((r) => (finish = r));
+    course.save = async (folder, files) => (await saved, CourseService.save(folder, files));
+    render(<LearningWindowView window={w} />);
+    act(() => w.navigate("hello-triangle"));
+    const folder = temp();
+    answers.folder = folder;
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: t("yourProject.copyOld") })));
+    act(() => w.navigate("hello-window"));
+    const shown = tool.currentMainFile;
+    await act(async () => finish());
+    await waitFor(() => expect(screen.getByText(t("yourProject.saved", { count: start.files.size }))).toBeTruthy());
+    expect(tool.currentMainFile).toBe(shown);
+    act(() => w.navigate("hello-triangle"));
+    expect(tool.currentMainFile).toBe(path.join(folder, "main.cpp"));
   });
 
   it("en lösning eller ett kodblock som klickas kopieras; en uppgift utan kod säger att den byggs i IDE:n", async () => {

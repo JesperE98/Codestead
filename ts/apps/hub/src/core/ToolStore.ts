@@ -217,7 +217,7 @@ function localPath(url: string): string {
 }
 
 function writeCurrent(toolDir: string, tool: InstalledTool): void {
-  const tmp = join(toolDir, CurrentFile + ".tmp");
+  const tmp = join(toolDir, `${CurrentFile}.${process.pid}-${Math.random().toString(36).slice(2, 10)}.tmp`);
   writeFileSync(tmp, currentJson(tool));
   renameSync(tmp, join(toolDir, CurrentFile));
 }

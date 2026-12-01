@@ -90,9 +90,11 @@ export class VelopackSelfUpdate implements SelfUpdate {
   }
 
   async downloadAndRestart(progress: (percent: number) => void): Promise<void> {
-    if (this.manager === null || this.pending === null) return;
-    await this.manager.downloadUpdateAsync(this.pending, progress);
-    this.manager.waitExitThenApplyUpdate(this.pending.TargetFullRelease, false, true, []);
+    // The update as it was when the download started: a check meanwhile (the hub's timer) may replace `pending`.
+    const update = this.pending;
+    if (this.manager === null || update === null) return;
+    await this.manager.downloadUpdateAsync(update, progress);
+    this.manager.waitExitThenApplyUpdate(update.TargetFullRelease, false, true, []);
     this.exit();
   }
 }

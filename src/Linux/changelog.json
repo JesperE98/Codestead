@@ -1,5 +1,32 @@
 [
   {
+    "version": "0.6.12",
+    "date": "2026-12-01",
+    "changes": {
+      "en": [
+        "Two windows of the app open at the same time no longer risk writing over each other's saved progress half-way."
+      ],
+      "sv": [
+        "Två fönster av appen som är öppna samtidigt riskerar inte längre att skriva över varandras sparade framsteg halvvägs."
+      ],
+      "de": [
+        "Zwei gleichzeitig geöffnete Fenster der App können ihren gespeicherten Fortschritt nicht mehr gegenseitig halb überschreiben."
+      ],
+      "fr": [
+        "Deux fenêtres de l'application ouvertes en même temps ne risquent plus d'écraser à moitié la progression enregistrée l'une de l'autre."
+      ],
+      "es": [
+        "Dos ventanas de la aplicación abiertas a la vez ya no corren el riesgo de sobrescribir a medias el progreso guardado de la otra."
+      ],
+      "zh": [
+        "同时打开的两个应用窗口不会再把彼此保存的进度写坏一半。"
+      ],
+      "ja": [
+        "同時に開いた 2 つのアプリのウィンドウが、互いの保存済みの進み具合を途中まで上書きしてしまうことはなくなりました。"
+      ]
+    }
+  },
+  {
     "version": "0.6.11",
     "date": "2026-11-25",
     "changes": {

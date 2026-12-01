@@ -423,7 +423,13 @@ export class GpTool implements LearningTool {
 
   /** The chapter's main file (also used by the smoke test). */
   setMainFile(path: string): void {
-    this.mainFiles.set(this.shownApi, this.chapter, path);
+    this.setMainFileOf(this.shownApi, this.chapter, path);
+  }
+
+  /** A chapter's main file; the one shown now is also used at once. */
+  private setMainFileOf(api: string, chapter: string, path: string): void {
+    this.mainFiles.set(api, chapter, path);
+    if (api !== this.shownApi || chapter !== this.chapter) return;
     this.useFile(this.mainFiles.get(this.shownApi, this.chapter, GpCourse.startProject(this.chapter, this.shownApi).mainFile));
     this.w.refreshGame();
   }
@@ -682,8 +688,9 @@ export class GpTool implements LearningTool {
       w.toast(w.t("yourProject.copyFailed", { message: result.error }));
       return;
     }
-    // The learner's earlier code (from the old built-in editor) is then the code that is checked.
-    if (result.mainFile !== null) this.setMainFile(result.mainFile);
+    // The learner's earlier code (from the old built-in editor) is then the code that is checked – for the chapter the
+    // files were saved for, which is not the one shown if the learner moved on while they were written.
+    if (result.mainFile !== null) this.setMainFileOf(files.api, files.chapter, result.mainFile);
     w.toast(w.t("yourProject.saved", { count: result.count }));
   }
 

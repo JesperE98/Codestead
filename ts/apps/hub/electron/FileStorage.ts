@@ -32,7 +32,7 @@ export class FileStorage implements Storage {
     try {
       mkdirSync(this.directory, { recursive: true });
       const path = this.pathFor(name);
-      const tmp = path + ".tmp";
+      const tmp = `${path}.${process.pid}-${Math.random().toString(36).slice(2, 10)}.tmp`; // its own: another process may save too
       writeFileSync(tmp, json);
       renameSync(tmp, path);
     } catch {

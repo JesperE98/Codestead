@@ -4,25 +4,32 @@
     "date": "2026-12-01",
     "changes": {
       "en": [
-        "The files in your sync folder are now written one value per line, so they are easy to read if you open one."
+        "The files in your sync folder are now written one value per line, so they are easy to read if you open one.",
+        "Sync is steadier: nothing is written to a tool's files while it starts, the note about fetched progress is not shown twice, and choosing another folder waits for a sync that is still running."
       ],
       "sv": [
-        "Filerna i din synkmapp skrivs nu med ett värde per rad, så att de är lätta att läsa om du öppnar en."
+        "Filerna i din synkmapp skrivs nu med ett värde per rad, så att de är lätta att läsa om du öppnar en.",
+        "Synken är stadigare: ingenting skrivs till ett verktygs filer medan det startar, rutan om hämtade framsteg visas inte två gånger, och ett byte av mapp väntar in en synk som fortfarande pågår."
       ],
       "de": [
-        "Die Dateien in deinem Synchronisierungsordner werden jetzt mit einem Wert pro Zeile geschrieben, damit sie sich leicht lesen lassen, wenn du eine öffnest."
+        "Die Dateien in deinem Synchronisierungsordner werden jetzt mit einem Wert pro Zeile geschrieben, damit sie sich leicht lesen lassen, wenn du eine öffnest.",
+        "Die Synchronisierung ist zuverlässiger: Während ein Werkzeug startet, wird nichts in seine Dateien geschrieben, der Hinweis auf geholten Fortschritt erscheint nicht zweimal, und ein Ordnerwechsel wartet auf eine noch laufende Synchronisierung."
       ],
       "fr": [
-        "Les fichiers de votre dossier de synchronisation sont maintenant écrits avec une valeur par ligne, pour qu'ils soient faciles à lire si vous en ouvrez un."
+        "Les fichiers de votre dossier de synchronisation sont maintenant écrits avec une valeur par ligne, pour qu'ils soient faciles à lire si vous en ouvrez un.",
+        "La synchronisation est plus sûre : rien n'est écrit dans les fichiers d'un outil pendant son démarrage, l'avis sur la progression récupérée ne s'affiche pas deux fois, et changer de dossier attend la fin d'une synchronisation en cours."
       ],
       "es": [
-        "Los archivos de tu carpeta de sincronización ahora se escriben con un valor por línea, para que sean fáciles de leer si abres uno."
+        "Los archivos de tu carpeta de sincronización ahora se escriben con un valor por línea, para que sean fáciles de leer si abres uno.",
+        "La sincronización es más fiable: no se escribe nada en los archivos de una herramienta mientras se inicia, el aviso del progreso recuperado no aparece dos veces y cambiar de carpeta espera a que termine una sincronización en curso."
       ],
       "zh": [
-        "同步文件夹中的文件现在每行写一个值，打开时更容易阅读。"
+        "同步文件夹中的文件现在每行写一个值，打开时更容易阅读。",
+        "同步更稳定了：工具启动期间不会写入它的文件，“已获取进度”的提示不会显示两次，更换文件夹时会等待正在进行的同步完成。"
       ],
       "ja": [
-        "同期フォルダー内のファイルは 1 行に 1 つの値で書き込まれるようになり、開いたときに読みやすくなりました。"
+        "同期フォルダー内のファイルは 1 行に 1 つの値で書き込まれるようになり、開いたときに読みやすくなりました。",
+        "同期がより安定しました。ツールの起動中はそのファイルに何も書き込まれず、取得した進み具合のお知らせが 2 回表示されることもなく、フォルダーを変えるときは実行中の同期の完了を待ちます。"
       ]
     }
   },

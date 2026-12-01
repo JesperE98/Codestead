@@ -99,10 +99,16 @@ export class FolderBackend implements SyncBackend {
     const file = this.fileFor(tool, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     // A hidden temporary file, renamed into place: the cloud service never sees half a file.
-    const tmp = path.join(path.dirname(file), `.${name}.json.tmp`);
+    // Its own name, so that no other writer's half-written file is ever renamed into place; none is left behind.
+    const tmp = path.join(path.dirname(file), `.${name}.json.${process.pid}-${Math.random().toString(36).slice(2, 10)}.tmp`);
     const written = readable(text);
-    fs.writeFileSync(tmp, written, "utf8");
-    fs.renameSync(tmp, file);
+    try {
+      fs.writeFileSync(tmp, written, "utf8");
+      fs.renameSync(tmp, file);
+    } catch (e) {
+      fs.rmSync(tmp, { force: true });
+      throw e;
+    }
     return { ok: true, revision: revisionOf(written), updatedAt: fs.statSync(file).mtimeMs };
   }
 }

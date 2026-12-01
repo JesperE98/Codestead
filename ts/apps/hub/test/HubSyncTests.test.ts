@@ -191,4 +191,69 @@ describe("HubSyncTests", () => {
     expect(most).toBe(1);
     expect(lists).toBe(2);
   });
+
+  /** A backend whose list waits until the test releases it (each call once `hold` is set). */
+  function held() {
+    const gate = { hold: false, release: () => {} };
+    const memory = new MemoryBackend(() => 5_000);
+    const backend: SyncBackend = {
+      list: async (tool) => {
+        if (gate.hold) await new Promise<void>((r) => (gate.release = r));
+        return memory.list(tool);
+      },
+      get: (tool, name) => memory.get(tool, name),
+      put: (tool, name, text, expected) => memory.put(tool, name, text, expected),
+    };
+    return { gate, memory, backend };
+  }
+
+  it("rutan som visats medan en senare synk pågår visas inte igen", async () => {
+    const { gate, memory, backend } = held();
+    memory.set("codestead-linux", "state", state(["basics/1"]));
+    const c = computer(backend);
+    await c.sync.sync(["codestead-linux"]);
+    expect(c.sync.status.notice).toBe(true);
+
+    gate.hold = true;
+    const later = c.sync.sync(["codestead-linux"]);
+    await Promise.resolve();
+    c.sync.noticeShown();
+    gate.release();
+    await later;
+    expect(c.sync.status.notice).toBe(false);
+  });
+
+  it("ett verktyg som öppnas: dess egen synk får skriva, men inte det som synkas efter att väntan är slut", async () => {
+    const { gate, memory, backend } = held();
+    const c = computer(backend);
+    // The hub counts the tool as running before it waits for its sync (electron/main.ts).
+    c.running.add("codestead-linux");
+    memory.set("codestead-linux", "state", state(["basics/1"]));
+    await c.sync.beforeLaunch("codestead-linux");
+    expect(c.folder("codestead-linux").read("state")?.text).toBe(state(["basics/1"]));
+
+    // A slow folder: the wait is over before the sync, which then writes nothing under the starting tool.
+    memory.set("codestead-linux", "state", state(["basics/1", "basics/2"]));
+    gate.hold = true;
+    await c.sync.beforeLaunch("codestead-linux", 20);
+    gate.release();
+    await c.sync.sync([]);
+    expect(c.folder("codestead-linux").read("state")?.text).toBe(state(["basics/1"]));
+  });
+
+  it("baserna för den gamla mappen glöms först när synken med den är klar", async () => {
+    const { gate, backend } = held();
+    const c = computer(backend);
+    c.folder("codestead-linux").write("state", state(["basics/1"]));
+    gate.hold = true;
+    const running = c.sync.sync(["codestead-linux"]);
+    const order: string[] = [];
+    void running.then(() => order.push("synced"));
+    c.chosen.folder = "/home/student/Dropbox/Codestead";
+    const changed = c.sync.folderChanged(() => void order.push("forgot"));
+    gate.release();
+    gate.hold = false;
+    await changed;
+    expect(order).toEqual(["synced", "forgot"]);
+  });
 });

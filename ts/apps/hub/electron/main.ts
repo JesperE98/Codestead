@@ -100,8 +100,10 @@ function overlapsData(folder: string): boolean {
 function setSyncFolder(folder: string | null): void {
   syncFolder = folder;
   new FileStorage(HubInfo.id).saveText("sync", JSON.stringify({ folder }));
-  rmSync(join(dataRoot, "sync"), { recursive: true, force: true });
-  void hubSync?.folderChanged();
+  // After a sync that is still running with the old folder, which would write its bases again.
+  const forget = () => rmSync(join(dataRoot, "sync"), { recursive: true, force: true });
+  if (hubSync === null) forget();
+  else void hubSync.folderChanged(forget);
 }
 /** Installed as a .deb/.rpm/Arch package (asked of the package manager before the window asks about updates). */
 let nativeInstall: NativeInstall | null = null;
@@ -329,19 +331,29 @@ function registerIpc(): void {
   ipcMain.handle(Ipc.uninstall, (_e, toolId: string) => outcome(async () => (await store.uninstall(toolId), null)));
   ipcMain.handle(Ipc.launch, (e, call: number, toolId: string) =>
     outcome(async () => {
-      // The progress from other computers first (not for long: a slow network must not stop the tool).
-      await hubSync?.beforeLaunch(toolId);
-      const child = await store.launch(toolId, []);
-      running.set(call, child);
+      // Counted as running from now on, so that no sync writes the tool's files while it starts – but for its own
+      // sync just before (not for long: a slow network must not stop the tool).
       runningTools.set(toolId, (runningTools.get(toolId) ?? 0) + 1);
-      child.once("exit", () => {
-        running.delete(call);
+      const ended = () => {
         const left = (runningTools.get(toolId) ?? 1) - 1;
         if (left > 0) runningTools.set(toolId, left);
         else {
           runningTools.delete(toolId);
           hubSync?.afterExit(toolId);
         }
+      };
+      let child;
+      try {
+        await hubSync?.beforeLaunch(toolId);
+        child = await store.launch(toolId, []);
+      } catch (error) {
+        ended();
+        throw error;
+      }
+      running.set(call, child);
+      child.once("exit", () => {
+        running.delete(call);
+        ended();
         if (!e.sender.isDestroyed()) e.sender.send(Ipc.exited, call);
       });
       return null;

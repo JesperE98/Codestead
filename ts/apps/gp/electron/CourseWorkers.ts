@@ -1,7 +1,8 @@
 // The main process's side of the course worker (electron/worker.ts): starts it when it is first needed, sends it
-// requests and hands back the answers. Two workers, as C# runs the checks and the pictures on background threads of
-// their own: one for "Check my code" and saving files, one for the expected-result pictures – so a picture never waits
-// for a check. A running check is stopped by ending its worker (a new one starts with the next request).
+// requests and hands back the answers. Three workers, as C# runs the checks and the pictures on background threads of
+// their own: one for "Check my code", one for saving files and one for the expected-result pictures – so a picture never
+// waits for a check. A running check is stopped by ending its worker (a new one starts with the next request); as only
+// checks run there, that never stops a save half-way.
 
 import * as path from "node:path";
 import { Worker } from "node:worker_threads";
@@ -77,28 +78,42 @@ export class CourseWorker {
   }
 }
 
-/** The app's two workers and which operation goes where. */
+/** Which worker runs an operation: checks alone in theirs, so stopping a check never stops a save half-way. */
+export function workerFor(op: CourseOp): "checks" | "files" | "pictures" {
+  switch (op) {
+    case "check":
+      return "checks";
+    case "draw":
+    case "smokeBuilds":
+    case "smokeAssets":
+      return "pictures";
+    case "conflicts":
+    case "save":
+    case "smokePrepare":
+    case "smokeCleanup":
+      return "files";
+  }
+}
+
+/** The app's workers and which operation goes where (each starts when it is first needed). */
 export class CourseWorkers {
-  private readonly checks: CourseWorker;
-  private readonly pictures: CourseWorker;
+  private readonly workers: Record<ReturnType<typeof workerFor>, CourseWorker>;
 
   constructor(directory: string) {
     const file = path.join(directory, "worker.cjs");
-    this.checks = new CourseWorker(file);
-    this.pictures = new CourseWorker(file);
+    this.workers = { checks: new CourseWorker(file), files: new CourseWorker(file), pictures: new CourseWorker(file) };
   }
 
   request(op: CourseOp, args: unknown[]): Promise<unknown> {
-    return (op === "draw" || op === "smokeBuilds" || op === "smokeAssets" ? this.pictures : this.checks).request(op, args);
+    return this.workers[workerFor(op)].request(op, args);
   }
 
   /** Stops a running check (C#: checkCancel.Cancel()). */
   cancelCheck(): void {
-    this.checks.stopIfRunning(["check"]);
+    this.workers.checks.stopIfRunning(["check"]);
   }
 
   stop(): void {
-    this.checks.stop();
-    this.pictures.stop();
+    for (const w of Object.values(this.workers)) w.stop();
   }
 }
