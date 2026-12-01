@@ -125,7 +125,11 @@ class FakeApi implements HubApi {
     this.sync = status;
     for (const l of this.syncListeners) l(status);
   }
-  openExternal = () => Promise.resolve();
+  opened: string[] = [];
+  openExternal = (url: string) => {
+    this.opened.push(url);
+    return Promise.resolve();
+  };
   pickFile = () => Promise.resolve(null);
   pickFolder = () => Promise.resolve(null);
   smokeTestDone = () => {};
@@ -291,6 +295,9 @@ describe("MainWindowTests", () => {
     await act(async () => fireEvent.click(screen.getByLabelText("Settings")));
     expect(screen.getByText("Account")).toBeTruthy();
     expect(screen.getByText(/^Sign in with your e-mail/)).toBeTruthy();
+    // What is saved, before signing in (docs/PRIVACY.md).
+    act(() => fireEvent.click(screen.getByRole("button", { name: "What is saved with an account (privacy)" })));
+    expect(api.opened).toEqual(["https://github.com/JesperE98/Codestead/blob/main/docs/PRIVACY.md"]);
 
     act(() => fireEvent.change(screen.getByLabelText("E-mail address"), { target: { value: "a@example.com" } }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send code" })));

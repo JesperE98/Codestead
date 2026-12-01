@@ -62,6 +62,18 @@ release.
 - [ ] Koppla från nätet och starta hubben: den sparade listan visas och installerade verktyg kan startas.
 - [ ] **Avinstallera**: verktyget försvinner, framstegen finns kvar efter en ny installation.
 
+## Konto och synk i hubben (två datorer, gärna en Windows och en Linux)
+
+- [ ] Inställningar → Konto: **Skicka kod** → mejlet kommer (titta i skräpposten också), med koden och en rad per
+      språk. Koden loggar in.
+- [ ] Länken om vad som sparas öppnar integritetspolicyn i webbläsaren (svenska när hubben är på svenska).
+- [ ] Lös en uppgift i Codestead Linux på dator 1 och stäng verktyget. Logga in på dator 2: rutan "Dina framsteg är
+      här" visas, och uppgiften är klar när verktyget öppnas.
+- [ ] Statusikonen bredvid inställningarna: bocken efter en synk, snurrande pilar under en, ett streck utan nät.
+- [ ] Starta om hubben: eleven är fortfarande inloggad (på Linux bara med en nyckelring).
+- [ ] **Radera konto** på en av datorerna: raden i Supabase (Table Editor → documents och Authentication → Users) är
+      borta, och framstegen på datorn finns kvar.
+
 ## Första TypeScript-releasen (Codestead Linux 0.6.6, Codestead GP 0.2.6, hubben 0.2.5)
 
 Den första releasen efter bytet till TypeScript/Electron. Uppgraderingstestet i release-flödet gör detta på

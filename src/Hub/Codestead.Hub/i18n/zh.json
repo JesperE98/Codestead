@@ -103,6 +103,7 @@
   "account.problemOffline": "无法连接服务器。请检查网络连接后重试。",
   "account.problemSignedOut": "你已退出登录。请重新登录。",
   "account.failed": "出错了：{error}",
+  "account.privacy": "账户会保存哪些内容（隐私）",
   "sync.never": "尚未同步。",
   "sync.lastSynced": "上次同步：{time}。",
   "sync.syncing": "正在同步…",

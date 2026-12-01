@@ -72,7 +72,6 @@ describe("the hub's account and sync", () => {
         ...world.env,
         CODESTEAD_SUPABASE_URL: server.url,
         CODESTEAD_SUPABASE_ANON_KEY: anonKey,
-        CODESTEAD_HUB_ACCOUNTS: "1",
         ...(display.display ? { DISPLAY: display.display } : {}),
       },
     });

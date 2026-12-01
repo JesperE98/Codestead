@@ -103,6 +103,7 @@
   "account.problemOffline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
   "account.problemSignedOut": "Du wurdest abgemeldet. Melde dich erneut an.",
   "account.failed": "Etwas ist schiefgelaufen: {error}",
+  "account.privacy": "Was mit einem Konto gespeichert wird (Datenschutz)",
   "sync.never": "Noch nicht synchronisiert.",
   "sync.lastSynced": "Zuletzt synchronisiert {time}.",
   "sync.syncing": "Wird synchronisiert …",

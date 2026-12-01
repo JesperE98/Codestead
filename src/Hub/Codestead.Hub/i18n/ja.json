@@ -103,6 +103,7 @@
   "account.problemOffline": "サーバーに接続できませんでした。接続を確認して、もう一度お試しください。",
   "account.problemSignedOut": "サインアウトされました。もう一度サインインしてください。",
   "account.failed": "問題が発生しました：{error}",
+  "account.privacy": "アカウントで保存される内容（プライバシー）",
   "sync.never": "まだ同期されていません。",
   "sync.lastSynced": "最終同期: {time}",
   "sync.syncing": "同期中…",

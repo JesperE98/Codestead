@@ -1,8 +1,8 @@
 # Plan: konto med e-post och synk av framsteg (Supabase)
 
-Status: etapp 1 (sammanslagning och synkmotor i `ts/packages/sync`), etapp 2 (databasen i `supabase/`), etapp 3
-(inloggning i hubben) och etapp 4 (synk i hubben) är byggda, men avstängda som standard tills etapp 5. Skrivet
-2026-11-27, etapp 2–4 2026-11-30.
+Status: alla fem etapper är byggda. Konton och synk finns i hubben så fort bygget känner till ett Supabase-projekt
+(se Konfiguration), annars är de dolda. Kvar innan första releasen med konton: punkterna under "Det du behöver göra".
+Skrivet 2026-11-27, etapp 2–4 2026-11-30, etapp 5 2026-12-01.
 
 ## Mål
 
@@ -112,10 +112,11 @@ create table public.documents (
 - Projektet läggs i en EU-region, till exempel Stockholm (`eu-north-1`) eller Frankfurt.
 - **E-post:** Supabases inbyggda e-postutskick klarar bara några få mejl i timmen och är tänkt för test. Till skarp
   drift behövs egen SMTP (till exempel Resend eller Postmark) med en avsändaradress på en egen domän.
-  E-postmallen finns på ett språk. Antingen skrivs den på engelska och svenska i samma mejl, eller så skickas
-  språket med och mallen väljer text.
-- **Integritetspolicy:** en kort sida om vad som sparas (e-post och framsteg), var det sparas, hur man raderar det och
-  vem man kontaktar. Den länkas från inloggningsrutan.
+  Supabase har en e-postmall per projekt, så `supabase/templates/code.html` visar koden först och sedan en rad på
+  vart och ett av hubbens 7 språk.
+- **Integritetspolicy:** [`docs/PRIVACY.md`](PRIVACY.md) (på svenska [`PRIVACY.sv.md`](PRIVACY.sv.md)): vad som
+  sparas, varför, var, hur länge, hur man raderar det och vem man kontaktar. Den länkas under Konto i
+  inställningarna, på svenska för den som valt svenska och annars på engelska.
 - **Radera konto** finns i hubben. Den lokala datan finns kvar på datorn.
 
 ## Gränssnitt i hubben
@@ -150,10 +151,11 @@ create table public.documents (
 - **Inget nytt beroende:** det blev tunna `fetch`-anrop i stället för `@supabase/supabase-js`. Hubben använder bara
   fem anrop mot Auth och tre mot databasen, och tokenförnyelsen är ett av dem. Allt går att testa med en falsk `fetch`.
 - **Konfiguration:** Supabase-URL och `anon`-nyckel byggs in vid bygget (`VITE_CODESTEAD_SUPABASE_URL` och
-  `VITE_CODESTEAD_SUPABASE_ANON_KEY`, från CI-variabler i etapp 5). Lokalt går det att ange dem med
+  `VITE_CODESTEAD_SUPABASE_ANON_KEY`). `release.yml` tar dem från repots variabler (inte hemligheter, eftersom
+  nyckeln är publik) `CODESTEAD_SUPABASE_URL` och `CODESTEAD_SUPABASE_ANON_KEY`, och vägrar publicera hubben utan dem. Lokalt går det att ange dem med
   `CODESTEAD_SUPABASE_URL` och `CODESTEAD_SUPABASE_ANON_KEY`, till exempel mot `supabase start`. Utan dem är
   kontofunktionen dold, vilket också gäller utvecklingsbyggen och forkar.
-- **Avstängt tills synken är klar:** kontodelen visas bara med `CODESTEAD_HUB_ACCOUNTS=1`. Etapp 5 tar bort spärren.
+- Spärren `CODESTEAD_HUB_ACCOUNTS=1` från etapp 3 och 4 togs bort i etapp 5.
 
 ## När synken körs (etapp 4)
 
@@ -189,13 +191,15 @@ create table public.documents (
 
 ## Det du behöver göra
 
-- Skapa ett Supabase-projekt i en EU-region och ge mig projektets URL och `anon`-nyckel. Lägg dem som CI-variabler,
-  inte i koden.
+- Skapa ett Supabase-projekt i en EU-region. Lägg projektets URL och `anon`-nyckel som variabler i repot
+  (Settings → Secrets and variables → Actions → Variables): `CODESTEAD_SUPABASE_URL` och
+  `CODESTEAD_SUPABASE_ANON_KEY`. Inte i koden.
 - Lägga in databasen i projektet: `supabase link --project-ref <ref>` och sedan `supabase db push` från repots rot.
   Under Authentication behöver kodlängden vara 6 och mejlmallarna för Magic Link och Confirm signup ha samma
   innehåll som `supabase/templates/code.html`.
 - Välja en e-posttjänst och en avsändardomän för skarp drift. Supabases egna utskick räcker under utvecklingen.
-- Godkänna integritetspolicyns text och bestämma vilken kontaktadress som ska stå där.
+- Godkänna integritetspolicyns text (`docs/PRIVACY.md` och `PRIVACY.sv.md`) och fylla i vem som är ansvarig och
+  vilken kontaktadress som ska stå där.
 
 ## Öppna frågor
 

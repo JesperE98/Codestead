@@ -103,6 +103,7 @@
   "account.problemOffline": "Det gick inte att nå servern. Kontrollera din anslutning och försök igen.",
   "account.problemSignedOut": "Du har loggats ut. Logga in igen.",
   "account.failed": "Något gick fel: {error}",
+  "account.privacy": "Vad som sparas med ett konto (integritet)",
   "sync.never": "Inte synkat än.",
   "sync.lastSynced": "Senast synkat {time}.",
   "sync.syncing": "Synkar …",

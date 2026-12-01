@@ -27,8 +27,8 @@ export interface HubStartInfo {
   /** Starting at login is possible (Autostart.Supported). */
   autostartSupported: boolean;
   /**
-   * Accounts and sync are offered: the build knows a Supabase project and CODESTEAD_HUB_ACCOUNTS=1 is set (off by
-   * default until sync is finished, docs/PLAN-KONTON-OCH-SYNK.md).
+   * Accounts and sync are offered: the build knows a Supabase project (the release build's, or one given by
+   * CODESTEAD_SUPABASE_URL and CODESTEAD_SUPABASE_ANON_KEY; docs/PLAN-KONTON-OCH-SYNK.md).
    */
   accounts: boolean;
 }

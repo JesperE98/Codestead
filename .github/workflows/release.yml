@@ -89,6 +89,19 @@ jobs:
           HAS_RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN != '' }}
           HAS_CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY != '' }}
         run: python3 packaging/plan.py
+      - name: Check that a published hub has accounts
+        # The hub's accounts and sync need the Supabase project (docs/PLAN-KONTON-OCH-SYNK.md), from the repository's
+        # variables CODESTEAD_SUPABASE_URL and CODESTEAD_SUPABASE_ANON_KEY (the anon key is public, so not a secret).
+        # Without them the hub hides accounts, and its changelog would promise what it does not have.
+        if: contains(steps.plan.outputs.publish, '"codestead-hub"')
+        env:
+          SUPABASE_URL: ${{ vars.CODESTEAD_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.CODESTEAD_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Publishing the hub needs the repository variables CODESTEAD_SUPABASE_URL and CODESTEAD_SUPABASE_ANON_KEY (Settings → Secrets and variables → Actions → Variables)."
+            exit 1
+          fi
       - name: Check the README of the releases repository
         # The page is written when publishing; render it now so a broken link fails the pull request instead.
         run: |
@@ -176,6 +189,9 @@ jobs:
         env:
           PKG_SUMMARY: ${{ matrix.product.summary }}
           PKG_DESCRIPTION: ${{ matrix.product.name }} - ${{ matrix.product.summary }}.
+          # The Supabase project for the hub's accounts (vite builds them in; the other apps do not read them).
+          VITE_CODESTEAD_SUPABASE_URL: ${{ vars.CODESTEAD_SUPABASE_URL }}
+          VITE_CODESTEAD_SUPABASE_ANON_KEY: ${{ vars.CODESTEAD_SUPABASE_ANON_KEY }}
         run: packaging/build-linux.sh "${{ matrix.product.app }}" "${{ matrix.product.id }}" "${{ matrix.product.name }}" "${{ matrix.product.exe }}" "${{ matrix.product.version }}" artifacts
       - uses: actions/upload-artifact@v7
         # Pull requests and pushes only check that everything builds: a run uploads several GB of builds,
@@ -210,6 +226,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet tool install -g vpk --version $env:VPK_VERSION
       - name: Build Windows artifacts
+        env:
+          # The Supabase project for the hub's accounts (vite builds them in; the other apps do not read them).
+          VITE_CODESTEAD_SUPABASE_URL: ${{ vars.CODESTEAD_SUPABASE_URL }}
+          VITE_CODESTEAD_SUPABASE_ANON_KEY: ${{ vars.CODESTEAD_SUPABASE_ANON_KEY }}
         run: packaging/build-windows.ps1 -App "${{ matrix.product.app }}" -PackageName "${{ matrix.product.id }}" -DisplayName "${{ matrix.product.name }}" -Executable "${{ matrix.product.exe }}" -Version "${{ matrix.product.version }}" -Out artifacts
       - uses: actions/upload-artifact@v7
         # Pull requests and pushes only check that everything builds: a run uploads several GB of builds,

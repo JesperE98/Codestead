@@ -66,9 +66,8 @@ function supabaseConfig(): SupabaseConfig | null {
   const anonKey = process.env.CODESTEAD_SUPABASE_ANON_KEY || import.meta.env.VITE_CODESTEAD_SUPABASE_ANON_KEY || "";
   return url !== "" && anonKey !== "" ? { url, anonKey } : null;
 }
+/** Accounts and sync are offered whenever the build knows a Supabase project (docs/PLAN-KONTON-OCH-SYNK.md). */
 const supabase = options.smokeTest ? null : supabaseConfig();
-/** Accounts are off by default until sync is finished (docs/PLAN-KONTON-OCH-SYNK.md): CODESTEAD_HUB_ACCOUNTS=1 shows them. */
-const accountsOffered = supabase !== null && process.env.CODESTEAD_HUB_ACCOUNTS === "1";
 /** The student's account (made once the app is ready: safeStorage needs it). */
 let account: Account | null = null;
 /** Syncing the tools' files for the signed-in student (core/HubSync.ts), with the account. */
@@ -472,7 +471,7 @@ async function main(): Promise<void> {
     tray.onOpenRequested = (id) => send(Ipc.openRequested, id);
   }
   nativeInstall = await native;
-  if (accountsOffered && supabase !== null) {
+  if (supabase !== null) {
     const http = new SupabaseHttp(supabase, (url, init) => net.fetch(url, init));
     const signedIn = new Account(new SupabaseAuth(http), safeSessionVault(new FileStorage(HubInfo.id).directory));
     account = signedIn;

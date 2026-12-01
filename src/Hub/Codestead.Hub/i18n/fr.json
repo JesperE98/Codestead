@@ -103,6 +103,7 @@
   "account.problemOffline": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
   "account.problemSignedOut": "Vous avez été déconnecté. Connectez-vous à nouveau.",
   "account.failed": "Un problème est survenu : {error}",
+  "account.privacy": "Ce qui est enregistré avec un compte (confidentialité)",
   "sync.never": "Pas encore synchronisé.",
   "sync.lastSynced": "Dernière synchronisation {time}.",
   "sync.syncing": "Synchronisation …",

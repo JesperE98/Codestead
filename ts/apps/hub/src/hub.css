@@ -248,6 +248,18 @@ body,
   outline-offset: 2px;
 }
 
+/* A link that opens a page in the browser (the privacy policy under Account). */
+.cs-root button.hub-link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--cs-accent);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* The account in the settings: the e-mail and code fields and their buttons. */
 .hub-account {
   display: flex;

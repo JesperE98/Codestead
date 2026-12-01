@@ -1,7 +1,12 @@
-<!-- The sign-in mail: a six-digit code the student types in the hub. All 7 languages come in step 5 of the plan. -->
+<!-- The sign-in mail: a six-digit code the student types in the hub. One mail for everyone, so the code comes first
+     and then one line in each of the hub's 7 languages. Paste the same content into the project's Magic Link and
+     Confirm signup templates (docs/PLAN-KONTON-OCH-SYNK.md). -->
 <h2>Codestead</h2>
-<p>Your code: <strong style="font-size: 24px; letter-spacing: 4px">{{ .Token }}</strong></p>
-<p>Type it in Codestead Hub to sign in. It works for 15 minutes. If you did not ask for it, you can ignore this mail.</p>
-<hr>
-<p>Din kod: <strong style="font-size: 24px; letter-spacing: 4px">{{ .Token }}</strong></p>
-<p>Skriv in den i Codestead Hub för att logga in. Den gäller i 15 minuter. Har du inte bett om den kan du strunta i det här mejlet.</p>
+<p style="font-size: 28px; letter-spacing: 6px; font-weight: bold">{{ .Token }}</p>
+<p lang="en">Type this code in the Codestead hub to sign in. It works for 15 minutes. If you did not ask for it, you can ignore this mail.</p>
+<p lang="sv">Skriv in koden i Codestead-hubben för att logga in. Den gäller i 15 minuter. Har du inte bett om den kan du strunta i mejlet.</p>
+<p lang="es">Escribe este código en el hub de Codestead para iniciar sesión. Vale durante 15 minutos. Si no lo has pedido, puedes ignorar este correo.</p>
+<p lang="de">Gib diesen Code im Codestead-Hub ein, um dich anzumelden. Er gilt 15 Minuten. Wenn du ihn nicht angefordert hast, kannst du diese Mail ignorieren.</p>
+<p lang="fr">Saisissez ce code dans le hub Codestead pour vous connecter. Il est valable 15 minutes. Si vous ne l'avez pas demandé, vous pouvez ignorer cet e-mail.</p>
+<p lang="zh">在 Codestead Hub 中输入此验证码即可登录，15 分钟内有效。如果你没有请求验证码，可以忽略这封邮件。</p>
+<p lang="ja">Codestead ハブにこのコードを入力してサインインしてください。有効期間は 15 分です。心当たりがない場合は、このメールを無視してかまいません。</p>

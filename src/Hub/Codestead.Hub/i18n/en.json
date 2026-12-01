@@ -103,6 +103,7 @@
   "account.problemOffline": "Could not reach the server. Check your connection and try again.",
   "account.problemSignedOut": "You have been signed out. Sign in again.",
   "account.failed": "Something went wrong: {error}",
+  "account.privacy": "What is saved with an account (privacy)",
   "sync.never": "Not synced yet.",
   "sync.lastSynced": "Last synced {time}.",
   "sync.syncing": "Syncing …",

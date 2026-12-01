@@ -103,6 +103,7 @@
   "account.problemOffline": "No se pudo conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.",
   "account.problemSignedOut": "Se ha cerrado tu sesión. Vuelve a iniciar sesión.",
   "account.failed": "Algo salió mal: {error}",
+  "account.privacy": "Qué se guarda con una cuenta (privacidad)",
   "sync.never": "Todavía no se ha sincronizado.",
   "sync.lastSynced": "Última sincronización {time}.",
   "sync.syncing": "Sincronizando …",

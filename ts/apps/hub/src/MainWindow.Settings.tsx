@@ -114,6 +114,9 @@ function SettingsPanel({ w }: { w: MainWindow }) {
         <>
           {SettingsSections.heading(w.t("settings.account"))}
           <AccountSection w={w} />
+          <button type="button" className="flat hub-link" onClick={() => w.openUrl(privacyUrl(w.lang))}>
+            {w.t("account.privacy")}
+          </button>
         </>
       )}
 
@@ -126,6 +129,11 @@ function SettingsPanel({ w }: { w: MainWindow }) {
       {SettingsSections.version(HubInfo.meta)}
     </div>
   );
+}
+
+/** What is saved with an account and how to delete it (docs/PRIVACY.md), in Swedish or else in English. */
+export function privacyUrl(lang: string): string {
+  return `https://github.com/JesperE98/Codestead/blob/main/docs/PRIVACY${lang === "sv" ? ".sv" : ""}.md`;
 }
 
 const problemKeys: Record<AccountProblem, string> = {

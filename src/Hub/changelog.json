@@ -1,28 +1,28 @@
 [
   {
     "version": "0.2.10",
-    "date": "2026-11-30",
+    "date": "2026-12-01",
     "changes": {
       "en": [
-        "**Groundwork for accounts and sync**: the hub can now sign you in with a code sent by e-mail and keep your progress in step between your computers. It is not switched on yet – that comes in a later version."
+        "**Accounts and sync**: sign in under Settings → Account with a code sent by e-mail – no password – and your progress in Codestead Linux and Codestead GP follows you between your computers. An icon next to the settings shows when it was last synced. Without an account everything works as before."
       ],
       "sv": [
-        "**Förberedelser för konton och synk**: hubben kan nu logga in dig med en kod som skickas via e-post och hålla dina framsteg i takt mellan dina datorer. Det är inte påslaget än – det kommer i en senare version."
+        "**Konton och synk**: logga in under Inställningar → Konto med en kod som skickas via e-post – inget lösenord – så följer dina framsteg i Codestead Linux och Codestead GP med mellan dina datorer. En ikon bredvid inställningarna visar när det senast synkades. Utan konto fungerar allt som förut."
       ],
       "de": [
-        "**Vorbereitung für Konten und Synchronisierung**: Der Hub kann dich jetzt mit einem per E-Mail gesendeten Code anmelden und deinen Fortschritt zwischen deinen Computern abgleichen. Das ist noch nicht eingeschaltet – das kommt in einer späteren Version."
+        "**Konten und Synchronisierung**: Melde dich unter Einstellungen → Konto mit einem per E-Mail gesendeten Code an – ohne Passwort –, und dein Fortschritt in Codestead Linux und Codestead GP begleitet dich zwischen deinen Computern. Ein Symbol neben den Einstellungen zeigt, wann zuletzt synchronisiert wurde. Ohne Konto funktioniert alles wie bisher."
       ],
       "fr": [
-        "**Préparation des comptes et de la synchronisation** : le hub peut désormais vous connecter avec un code envoyé par e-mail et garder votre progression à jour entre vos ordinateurs. Ce n'est pas encore activé : cela arrivera dans une version ultérieure."
+        "**Comptes et synchronisation** : connectez-vous dans Paramètres → Compte avec un code envoyé par e-mail (sans mot de passe), et votre progression dans Codestead Linux et Codestead GP vous suit d'un ordinateur à l'autre. Une icône à côté des paramètres indique la dernière synchronisation. Sans compte, tout fonctionne comme avant."
       ],
       "es": [
-        "**Preparativos para las cuentas y la sincronización**: el hub ya puede iniciar tu sesión con un código enviado por correo electrónico y mantener tu progreso al día entre tus ordenadores. Todavía no está activado: llegará en una versión posterior."
+        "**Cuentas y sincronización**: inicia sesión en Ajustes → Cuenta con un código enviado por correo electrónico, sin contraseña, y tu progreso en Codestead Linux y Codestead GP te acompaña entre tus ordenadores. Un icono junto a los ajustes muestra cuándo se sincronizó por última vez. Sin cuenta, todo funciona como antes."
       ],
       "zh": [
-        "**为账户和同步做准备**：Hub 现在可以用通过电子邮件发送的验证码为你登录，并在你的不同电脑之间同步学习进度。此功能尚未开启，将在以后的版本中推出。"
+        "**账户和同步**：在“设置 → 账户”中用通过电子邮件发送的验证码登录（无需密码），你在 Codestead Linux 和 Codestead GP 中的学习进度就会在你的不同电脑之间同步。设置旁边的图标会显示上次同步的时间。不使用账户时，一切照旧。"
       ],
       "ja": [
-        "**アカウントと同期の準備**: ハブがメールで届くコードでサインインし、複数のコンピューター間で学習の進み具合をそろえられるようになりました。まだ有効にはなっていません。今後のバージョンで有効になります。"
+        "**アカウントと同期**: 設定 → アカウントで、メールで届くコードを使ってサインインすると（パスワードは不要）、Codestead Linux と Codestead GP の学習の進み具合が複数のコンピューター間で引き継がれます。設定の横のアイコンに最後に同期した時刻が表示されます。アカウントがなくても、これまでどおり使えます。"
       ]
     }
   },
