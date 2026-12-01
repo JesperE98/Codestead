@@ -16,6 +16,7 @@ import { HubSync } from "../src/core/HubSync.js";
 import { Platform } from "../src/core/Platform.js";
 import { isSafeId } from "../src/core/SafeId.js";
 import { enableSandbox, processSandboxEnvironment, sandboxStatus } from "../src/core/SandboxProfile.js";
+import { KeyedQueue } from "@codestead/common";
 import { SingleInstance } from "@codestead/ui/single-instance";
 import { ToolStore } from "../src/core/ToolStore.js";
 import { TraySupport } from "../src/core/TraySupport.js";
@@ -47,6 +48,8 @@ const options = HubOptions.parse(args, process.cwd(), process.env.CODESTEAD_HUB_
 const dataRoot = Platform.dataRoot();
 const rid = Platform.rid();
 const store = new ToolStore(dataRoot);
+/** Each tool's install, uninstall, roll-back and launch, one at a time: two of them never touch its folder at once. */
+const toolWork = new KeyedQueue();
 /** C#: new HttpClient { Timeout = 10 minutes }; Electron's net.fetch uses the system's proxy settings. */
 const http = fetchHttpClient((url, init) => net.fetch(url, init), 10 * 60 * 1000);
 const verifier = new CatalogVerifier(options.publicKeyFile !== null ? readFileSync(options.publicKeyFile, "utf8") : catalogPublicKey);
@@ -324,13 +327,15 @@ function registerIpc(): void {
       if (tool === null) throw new Error(`${toolId} is not in the catalog.`);
       const asset = rid === null ? null : tool.assetFor(rid);
       if (asset === null) throw new Error(`${toolId} has no package for ${rid}.`);
-      return await store.install(tool, asset, http, (fraction) => {
-        if (!e.sender.isDestroyed()) e.sender.send(Ipc.progress, call, fraction);
-      });
+      return await toolWork.run(toolId, () =>
+        store.install(tool, asset, http, (fraction) => {
+          if (!e.sender.isDestroyed()) e.sender.send(Ipc.progress, call, fraction);
+        }),
+      );
     }),
   );
-  ipcMain.handle(Ipc.rollBack, (_e, toolId: string) => store.rollBack(toolId));
-  ipcMain.handle(Ipc.uninstall, (_e, toolId: string) => outcome(async () => (await store.uninstall(toolId), null)));
+  ipcMain.handle(Ipc.rollBack, (_e, toolId: string) => toolWork.run(toolId, () => store.rollBack(toolId)));
+  ipcMain.handle(Ipc.uninstall, (_e, toolId: string) => outcome(async () => (await toolWork.run(toolId, () => store.uninstall(toolId)), null)));
   ipcMain.handle(Ipc.launch, (e, call: number, toolId: string) =>
     outcome(async () => {
       // Counted as running from now on, so that no sync writes the tool's files while it starts – but for its own
@@ -347,7 +352,7 @@ function registerIpc(): void {
       let child;
       try {
         await hubSync?.beforeLaunch(toolId);
-        child = await store.launch(toolId, []);
+        child = await toolWork.run(toolId, () => store.launch(toolId, []));
       } catch (error) {
         ended();
         throw error;
@@ -363,7 +368,7 @@ function registerIpc(): void {
   );
   ipcMain.handle(Ipc.smokeLaunch, (_e, toolId: string) =>
     outcome(async () => {
-      const child = await store.launch(toolId, ["--smoke-test"], true);
+      const child = await toolWork.run(toolId, () => store.launch(toolId, ["--smoke-test"], true));
       let output = "";
       child.stdout?.setEncoding("utf8").on("data", (d: string) => (output += d));
       const exitCode = await new Promise<number | null>((resolve) => {

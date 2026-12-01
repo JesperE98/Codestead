@@ -21,6 +21,12 @@ import { runSmokeTest } from "./MainWindow.SmokeTest.js";
 // Render() is `render()`, which tells the view to draw again.
 
 /**
+ * What the hub is doing with a tool: installing (download progress 0..100, -1 while unpacking), opening (waiting for
+ * its sync and the start), rolling back or uninstalling. One at a time per tool.
+ */
+export type ToolActivity = { kind: "installing"; progress: number } | { kind: "opening" } | { kind: "rollingBack" } | { kind: "uninstalling" };
+
+/**
  * The hub: a list of Codestead tools with Install / Open / Update / Uninstall, like JetBrains Toolbox.
  * The tool list comes from the signed catalog; tools are installed per user (see ToolStore).
  */
@@ -41,9 +47,11 @@ export class MainWindow extends Store {
   hubUpdateProgress: number | null = null;
   /** Why the hub's own update could not be installed: the banner then offers the download page instead. */
   hubUpdateFailed: string | null = null;
-  /** Tool id → download progress 0..100 (or -1 while unpacking) for running installs. */
-  readonly busy = new Map<string, number>();
+  /** Tool id → what the hub is doing with it now (none: nothing); its card offers no other action meanwhile. */
+  readonly activity = new Map<string, ToolActivity>();
   readonly errors = new Map<string, string>();
+  /** The automatic updates that run now (one round at a time). */
+  private autoUpdating: Promise<void> | null = null;
 
   /** store.All() as last read from the main process (C# reads the store on every Render). */
   installedTools: InstalledTool[] = [];
@@ -207,15 +215,34 @@ export class MainWindow extends Store {
     NewsDialog.show(this.overlay, { title: this.t("whatsnew.title", { name }), version: this.t("whatsnew.version"), close: this.t("whatsnew.close") }, entries, this.lang);
   }
 
-  async install(tool: CatalogTool, _asset: CatalogAsset): Promise<InstalledTool | null> {
-    const before = this.installed(tool.id)?.version ?? null;
-    this.busy.set(tool.id, 0);
-    this.errors.delete(tool.id);
+  /**
+   * Does one thing with a tool, shown on its card while it runs; nothing (null) when the hub is already doing something
+   * with it – a second click, or an automatic update while the learner opens it.
+   */
+  private async act<T>(id: string, activity: ToolActivity, work: () => Promise<T>): Promise<T | null> {
+    if (this.activity.has(id)) return null;
+    this.activity.set(id, activity);
     this.render();
+    try {
+      return await work();
+    } finally {
+      this.activity.delete(id);
+      this.render();
+    }
+  }
+
+  install(tool: CatalogTool, _asset: CatalogAsset): Promise<InstalledTool | null> {
+    return this.act(tool.id, { kind: "installing", progress: 0 }, () => this.installNow(tool)).then((r) => r ?? null);
+  }
+
+  private async installNow(tool: CatalogTool): Promise<InstalledTool | null> {
+    const before = this.installed(tool.id)?.version ?? null;
+    this.errors.delete(tool.id);
     const progress = (p: number) => {
       const pct = p >= 1 ? -1 : Math.trunc(p * 100);
-      if (this.busy.get(tool.id) === pct) return;
-      this.busy.set(tool.id, pct);
+      const now = this.activity.get(tool.id);
+      if (now?.kind === "installing" && now.progress === pct) return;
+      this.activity.set(tool.id, { kind: "installing", progress: pct });
       this.render();
     };
     try {
@@ -234,30 +261,33 @@ export class MainWindow extends Store {
       if (news.length > 0) this.showNews(tool.name, news);
       return installed;
     } finally {
-      this.busy.delete(tool.id);
       await this.reloadInstalled();
     }
   }
 
   async open(id: string, name: string): Promise<void> {
-    const result = await this.api.launch(id, () => this.exited(id));
+    // Opening waits for the tool's sync (up to 10 s): no other action on it meanwhile.
+    const result = await this.act(id, { kind: "opening" }, () => this.api.launch(id, () => this.exited(id)));
+    if (result === null) return;
     if ("error" in result) this.overlay.toast(this.t("tool.startFailed", { name, error: result.error }));
     else await this.started(id);
   }
 
   async rollBack(id: string): Promise<void> {
-    await this.api.rollBack(id);
-    await this.reloadInstalled();
+    await this.act(id, { kind: "rollingBack" }, async () => {
+      await this.api.rollBack(id);
+      await this.reloadInstalled();
+    });
   }
 
   confirmUninstall(id: string, name: string): void {
     this.overlay.confirm(this.t("uninstall.title", { name }), this.t("uninstall.text"), this.t("uninstall.button"), this.t("dialog.cancel"), true, () => {
-      void (async () => {
+      void this.act(id, { kind: "uninstalling" }, async () => {
         const result = await this.api.uninstall(id);
         if ("error" in result) this.errors.set(id, result.error);
         else this.errors.delete(id);
         await this.reloadInstalled();
-      })();
+      });
     });
   }
 
@@ -370,12 +400,21 @@ export class MainWindow extends Store {
     else this.render();
   }
 
-  /** Installs the tool updates the catalog has, except for tools that are running or busy. */
-  async installUpdatesByItself(): Promise<void> {
+  /**
+   * Installs the tool updates the catalog has, except for tools that are running or busy. One round at a time: a
+   * refresh while it runs gets the same round.
+   */
+  installUpdatesByItself(): Promise<void> {
+    return (this.autoUpdating ??= this.autoUpdate().finally(() => (this.autoUpdating = null)));
+  }
+
+  private async autoUpdate(): Promise<void> {
     const rid = this.info.rid;
     if (!this.state.autoInstallUpdates || this.info.smokeTest || this.catalog === null || rid === null) return;
-    for (const installed of [...this.installedTools]) {
-      if (this.running.has(installed.id) || this.busy.has(installed.id)) continue;
+    for (const id of this.installedTools.map((t) => t.id)) {
+      // As installed now, not when the round started: an earlier install in this round re-reads the tools.
+      const installed = this.installed(id);
+      if (installed === null || this.running.has(id) || this.activity.has(id)) continue;
       const tool = this.catalog.find(installed.id);
       const asset = tool?.assetFor(rid);
       if (!tool || !asset || !SemVer.isNewer(tool.version, installed.version)) continue;
