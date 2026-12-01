@@ -16,6 +16,7 @@ interface Locator {
   count(): Promise<number>;
   locator(selector: string): Locator;
   getByRole(role: string, o?: { name?: string | RegExp }): Locator;
+  getByText(text: string | RegExp): Locator;
   first(): Locator;
 }
 interface Page {
@@ -62,6 +63,8 @@ describe("the hub", () => {
 
   it("shows the tools of the catalog and their state", async () => {
     await card("codestead-linux").locator(".hub-status").waitFor();
+    // The card shows the installed tool at once and its name and description once the catalog has loaded.
+    await card("codestead-linux").getByText("Learn the Linux shell by doing.").waitFor();
     expect(await page.title()).toBe("Codestead");
     const linux = await card("codestead-linux").textContent();
     expect(linux).toContain("Codestead Linux");
