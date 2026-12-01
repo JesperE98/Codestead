@@ -48,6 +48,8 @@ export class HubSync {
   private queue: Promise<void> = Promise.resolve();
   private pending = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** Tools waiting for their sync before they open (see beforeLaunch). */
+  private readonly launching = new Set<string>();
   private readonly now: () => number;
 
   constructor(private readonly setup: SyncSetup) {
@@ -65,8 +67,13 @@ export class HubSync {
 
   /** Syncs these tools (all by default) after the sync that is running, if any; the tools that run are left out. */
   sync(tools: readonly string[] = SyncedTools): Promise<void> {
+    return this.enqueue(() => this.run(tools));
+  }
+
+  /** Runs after the work queued before it, alone: one sync (or forgetting of bases) at a time. */
+  private enqueue(work: () => void | Promise<void>): Promise<void> {
     this.pending++;
-    const run = this.queue.then(() => this.run(tools)).finally(() => this.pending--);
+    const run = this.queue.then(work).finally(() => this.pending--);
     this.queue = run.catch(() => {});
     return run;
   }
@@ -74,12 +81,17 @@ export class HubSync {
   /** Just before a tool is opened: its sync, but no longer than `maxWait` (a slow cloud drive must not stop the tool). */
   async beforeLaunch(tool: string, maxWait = HubSync.LaunchWaitMs): Promise<void> {
     if (this.setup.folder() === null || !SyncedTools.includes(tool)) return;
+    // The hub counts the tool as running already; until the wait is over its files may still be written. That ends in
+    // the same step as the wait, so a sync that goes on afterwards writes nothing under the starting tool.
+    this.launching.add(tool);
+    const over = () => this.launching.delete(tool);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const waited = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, maxWait);
+      timer = setTimeout(() => (over(), resolve()), maxWait);
     });
-    await Promise.race([this.sync([tool]), waited]);
+    await Promise.race([this.sync([tool]).finally(over), waited]);
     clearTimeout(timer);
+    over();
   }
 
   /** A tool has closed: what it saved goes to the folder. */
@@ -101,10 +113,14 @@ export class HubSync {
     this.timer = null;
   }
 
-  /** A sync folder was chosen, or syncing stopped: sync at once, or show "off". */
-  folderChanged(): Promise<void> {
+  /**
+   * A sync folder was chosen, or syncing stopped: sync at once, or show "off". `forget` (the bases of the old folder)
+   * runs once a sync that is still going with the old folder is over.
+   */
+  folderChanged(forget?: () => void): Promise<void> {
     this.set(this.notYet());
-    return this.setup.folder() === null ? Promise.resolve() : this.sync();
+    const forgotten = forget === undefined ? Promise.resolve() : this.enqueue(forget);
+    return this.setup.folder() === null ? forgotten : this.sync();
   }
 
   /** The window has shown the notice after the first sync. */
@@ -128,10 +144,10 @@ export class HubSync {
     if (folder === null) return this.set(this.notYet());
     this.set({ ...this.current, folder, state: "syncing" });
     let state: SyncState = "synced";
-    let notice = this.current.notice;
+    let notice = false;
     const engine = new SyncEngine(this.setup.backend(folder), { now: this.now });
     for (const tool of tools) {
-      if (this.setup.running(tool)) continue;
+      if (this.runs(tool)) continue;
       const folders = this.setup.folders(tool, folder);
       // No bases yet: the first sync of this tool with this folder on this computer.
       const first = folders.bases.names().length === 0;
@@ -146,7 +162,13 @@ export class HubSync {
     }
     // Syncing stopped, or another folder was chosen, meanwhile: folderChanged has said so.
     if (this.setup.folder() !== folder) return;
-    this.set({ state, folder, lastSynced: state === "synced" ? this.now() : this.current.lastSynced, notice });
+    // The notice as it is now: the window may have shown an earlier one while this sync ran.
+    this.set({ state, folder, lastSynced: state === "synced" ? this.now() : this.current.lastSynced, notice: this.current.notice || notice });
+  }
+
+  /** The tool runs, or starts and no longer waits for its sync. */
+  private runs(tool: string): boolean {
+    return this.setup.running(tool) && !this.launching.has(tool);
   }
 
   /** The tool's folder, but no writes once the tool runs. */
@@ -155,7 +177,7 @@ export class HubSync {
       names: () => files.names(),
       read: (name) => files.read(name),
       write: (name, text) => {
-        if (this.setup.running(tool)) throw new Error(`${tool} was opened during the sync`);
+        if (this.runs(tool)) throw new Error(`${tool} was opened during the sync`);
         files.write(name, text);
       },
     };

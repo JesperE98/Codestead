@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.2.13",
+    "date": "2026-12-01",
+    "changes": {
+      "en": [
+        "Saving files is no longer stopped half-way when you move to another chapter while your code is being checked, and code you saved counts for the chapter you saved it from.",
+        "Two windows of the app open at the same time no longer risk writing over each other's saved progress half-way."
+      ],
+      "sv": [
+        "Att spara filer avbryts inte längre halvvägs när du går till ett annat kapitel medan koden kontrolleras, och kod du sparat räknas för kapitlet du sparade den från.",
+        "Två fönster av appen som är öppna samtidigt riskerar inte längre att skriva över varandras sparade framsteg halvvägs."
+      ],
+      "de": [
+        "Das Speichern von Dateien wird nicht mehr mittendrin abgebrochen, wenn du während der Codeprüfung zu einem anderen Kapitel wechselst, und gespeicherter Code zählt für das Kapitel, aus dem du ihn gespeichert hast.",
+        "Zwei gleichzeitig geöffnete Fenster der App können ihren gespeicherten Fortschritt nicht mehr gegenseitig halb überschreiben."
+      ],
+      "fr": [
+        "L'enregistrement des fichiers n'est plus interrompu à mi-chemin quand vous passez à un autre chapitre pendant la vérification de votre code, et le code enregistré compte pour le chapitre d'où vous l'avez enregistré.",
+        "Deux fenêtres de l'application ouvertes en même temps ne risquent plus d'écraser à moitié la progression enregistrée l'une de l'autre."
+      ],
+      "es": [
+        "Guardar archivos ya no se interrumpe a medias cuando pasas a otro capítulo mientras se comprueba tu código, y el código que guardaste cuenta para el capítulo desde el que lo guardaste.",
+        "Dos ventanas de la aplicación abiertas a la vez ya no corren el riesgo de sobrescribir a medias el progreso guardado de la otra."
+      ],
+      "zh": [
+        "在检查代码时切换到其他章节，保存文件不会再中途停止；保存的代码会计入你保存时所在的章节。",
+        "同时打开的两个应用窗口不会再把彼此保存的进度写坏一半。"
+      ],
+      "ja": [
+        "コードのチェック中に別の章へ移っても、ファイルの保存が途中で止まらなくなりました。保存したコードは、保存した章のものとして扱われます。",
+        "同時に開いた 2 つのアプリのウィンドウが、互いの保存済みの進み具合を途中まで上書きしてしまうことはなくなりました。"
+      ]
+    }
+  },
+  {
     "version": "0.2.12",
     "date": "2026-11-26",
     "changes": {

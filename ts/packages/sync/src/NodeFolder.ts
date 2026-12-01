@@ -42,7 +42,7 @@ export class NodeFolder implements SyncFolder {
     const file = this.pathFor(name);
     if (file === null) throw new Error(`Not a file name the sync may write: ${name}`);
     fs.mkdirSync(this.directory, { recursive: true });
-    const tmp = file + ".tmp";
+    const tmp = `${file}.${process.pid}-${Math.random().toString(36).slice(2, 10)}.tmp`; // its own: the tool may save at the same time
     fs.writeFileSync(tmp, text, "utf8");
     fs.renameSync(tmp, file);
   }
