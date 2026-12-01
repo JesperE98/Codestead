@@ -16,7 +16,7 @@ import { HubSync } from "../src/core/HubSync.js";
 import { Platform } from "../src/core/Platform.js";
 import { isSafeId } from "../src/core/SafeId.js";
 import { enableSandbox, processSandboxEnvironment, sandboxStatus } from "../src/core/SandboxProfile.js";
-import { SingleInstance } from "../src/core/SingleInstance.js";
+import { SingleInstance } from "@codestead/ui/single-instance";
 import { ToolStore } from "../src/core/ToolStore.js";
 import { TraySupport } from "../src/core/TraySupport.js";
 import type { CatalogLoad, HubStartInfo, Outcome, SyncChoice, TrayMenu } from "../src/HubApi.js";
@@ -66,6 +66,8 @@ let tray: HubTray | null = null;
 let quitting = false;
 let closeToTray = false;
 let instance: SingleInstance | null = null;
+/** Started at login (--background) and not asked to show itself since. */
+let background = options.background;
 /** The tools started from the hub that still run. */
 const running = new Map<number, ChildProcess>();
 /** How many of each tool run (the sync leaves them alone). */
@@ -144,7 +146,7 @@ function createWindow(): void {
     }
   });
   window.once("ready-to-show", () => {
-    if (!options.background) window?.show();
+    if (!background) window?.show();
     else if (!traySupported) {
       // Started at login without a tray: minimised.
       window?.showInactive();
@@ -278,7 +280,7 @@ function outcome<T>(action: () => Promise<T>): Promise<Outcome<T>> {
 function registerIpc(): void {
   const info: HubStartInfo = {
     smokeTest: options.smokeTest,
-    background: options.background,
+    background,
     catalog: options.catalog?.href ?? null,
     install: options.install,
     rid,
@@ -456,10 +458,11 @@ async function main(): Promise<void> {
     });
     return;
   }
-  // One hub per user: a second start shows the first one (not in the installation tests).
+  // One hub per user, decided before anything else: a second start shows the first one (not in the installation
+  // tests). A start that asks before this hub has its window is shown the window when it comes.
   if (!options.smokeTest) {
     instance = new SingleInstance(HubInfo.id);
-    if (await instance.notifyRunning()) {
+    if (!(await instance.claim(() => ((background = false), showFromBackground())))) {
       app.exit(0);
       return;
     }
@@ -492,8 +495,6 @@ async function main(): Promise<void> {
   registerIpc();
   createWindow();
   hubSync?.start();
-  // A later start of the hub shows this one.
-  await instance?.listen(() => showFromBackground());
 }
 
 app.on("window-all-closed", () => app.quit());

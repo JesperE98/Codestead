@@ -4,10 +4,12 @@
 // code", the expected results, saving files), web links, file pickers, quitting and the --smoke-test result.
 
 import * as fs from "node:fs";
+import { createHash } from "node:crypto";
 import * as os from "node:os";
 import * as path from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, shell, type IpcMainEvent } from "electron";
 import { storageDirectory } from "@codestead/ui";
+import { SingleInstance } from "@codestead/ui/single-instance";
 import {
   appSelfUpdate,
   detectNativeInstall,
@@ -96,6 +98,17 @@ function start(): void {
   const storage = new FileStorage(storageDirectory(ProductInfo.toolId, { platform: process.platform, env: process.env, home: os.homedir() }));
   const workers = new CourseWorkers(__dirname);
   let window: BrowserWindow | null = null;
+  // One app per data folder, decided before anything else: two would write over each other's saved progress. A second
+  // start brings the first one's window to the front and exits (not in the installation tests).
+  const instance = smokeTest ? null : new SingleInstance(`${ProductInfo.toolId}-${createHash("sha256").update(storage.directory).digest("hex").slice(0, 16)}`);
+  const alone = instance === null
+    ? Promise.resolve(true)
+    : instance.claim(() => {
+        if (window === null) return; // still starting: its window comes to the front anyway
+        if (window.isMinimized()) window.restore();
+        window.focus();
+      });
+  app.on("will-quit", () => instance?.dispose());
   /** Installed as a .deb/.rpm/Arch package: asked of the package manager before the window asks about updates. */
   let nativeInstall: NativeInstall | null = null;
   const nativeDetected = detectNativeInstall(ProductInfo.toolId);
@@ -182,7 +195,8 @@ function start(): void {
     app.exit(1);
   };
 
-  void Promise.all([app.whenReady(), nativeDetected]).then(([, native]) => {
+  void Promise.all([alone, app.whenReady(), nativeDetected]).then(([first, , native]) => {
+    if (!first) return app.exit(0);
     nativeInstall = native;
     // No menu bar (the window has its own top bar); macOS needs its app and edit menus for quitting and copy/paste.
     Menu.setApplicationMenu(

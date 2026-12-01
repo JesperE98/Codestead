@@ -4,25 +4,25 @@
     "date": "2026-12-01",
     "changes": {
       "en": [
-        "Two windows of the app open at the same time no longer risk writing over each other's saved progress half-way."
+        "Starting the app while it is already open brings its window to the front instead of opening a second one, which could write over your saved progress."
       ],
       "sv": [
-        "Två fönster av appen som är öppna samtidigt riskerar inte längre att skriva över varandras sparade framsteg halvvägs."
+        "Startar du appen när den redan är öppen kommer dess fönster fram i stället för att ett andra öppnas, som kunde skriva över dina sparade framsteg."
       ],
       "de": [
-        "Zwei gleichzeitig geöffnete Fenster der App können ihren gespeicherten Fortschritt nicht mehr gegenseitig halb überschreiben."
+        "Wenn du die App startest, während sie schon geöffnet ist, kommt ihr Fenster nach vorn, statt dass ein zweites geöffnet wird, das deinen gespeicherten Fortschritt überschreiben könnte."
       ],
       "fr": [
-        "Deux fenêtres de l'application ouvertes en même temps ne risquent plus d'écraser à moitié la progression enregistrée l'une de l'autre."
+        "Lancer l'application alors qu'elle est déjà ouverte affiche sa fenêtre au premier plan au lieu d'en ouvrir une seconde, qui pourrait écraser votre progression enregistrée."
       ],
       "es": [
-        "Dos ventanas de la aplicación abiertas a la vez ya no corren el riesgo de sobrescribir a medias el progreso guardado de la otra."
+        "Abrir la aplicación cuando ya está abierta trae su ventana al frente en lugar de abrir una segunda, que podría sobrescribir tu progreso guardado."
       ],
       "zh": [
-        "同时打开的两个应用窗口不会再把彼此保存的进度写坏一半。"
+        "在应用已打开时再次启动它，会把已有窗口调到最前面，而不是再打开一个可能覆盖你已保存进度的窗口。"
       ],
       "ja": [
-        "同時に開いた 2 つのアプリのウィンドウが、互いの保存済みの進み具合を途中まで上書きしてしまうことはなくなりました。"
+        "アプリがすでに開いているときに起動すると、2 つ目を開く代わりに開いているウィンドウが前面に出ます。2 つ目は保存済みの進み具合を上書きするおそれがありました。"
       ]
     }
   },
