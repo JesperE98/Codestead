@@ -31,9 +31,12 @@ en annan mapp, t.ex. för att börja om från noll.
 `npm run smoke-test` (efter `build`) startar fönstret, går igenom alla kapitel på alla språk, löser en uppgift och
 avslutar med `SMOKE OK`. Det är samma test som körs efter varje installation i release-flödet (`--smoke-test`).
 
-`npm run test:e2e` i en app bygger den och kör det riktiga fönstret med Playwrights `_electron` (Playwright är inget
-beroende i workspacet: `npm install -g playwright` och `NODE_PATH="$(npm root -g)"`; utan skärm startar testet en
-egen Xvfb). CI kör dem i jobbet `e2e`.
+`npm run test:e2e` i en app bygger den och kör det riktiga fönstret med Playwrights `_electron`, på Linux, Windows och
+macOS. Playwright är inget beroende i workspacet: installera det en gång med `npm install -g playwright@1.63.0`
+(samma version som CI). Testerna hittar det i npm:s globala mapp eller via `NODE_PATH` (`ts/e2e/support.ts`). Utan
+skärm på Linux startar testet en egen Xvfb. På Windows kompilerar hubbens tester sina låtsasverktyg med C#-kompilatorn
+som följer med Windows (.NET Framework), och testhubben har ett eget lås, så den lämnar aldrig över till en hubb som
+redan körs. CI kör testerna i jobbet `e2e`.
 
 ## Ikoner
 

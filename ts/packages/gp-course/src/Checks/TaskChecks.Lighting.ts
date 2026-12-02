@@ -8,6 +8,11 @@ export function coral(p: Rgba): boolean {
   return Math.abs(p[0] - 1.0) < 0.03 && Math.abs(p[1] - 0.5) < 0.03 && Math.abs(p[2] - 0.31) < 0.03;
 }
 
+/** Coral, darkened: the same proportions of red, green and blue as coral, at under half its brightness. */
+export function dimCoral(p: Rgba): boolean {
+  return p[0] > 0.03 && p[0] < 0.5 && Math.abs(p[1] / p[0] - 0.5) < 0.1 && Math.abs(p[2] / p[0] - 0.31) < 0.1;
+}
+
 export function white(p: Rgba): boolean {
   return p[0] > 0.97 && p[1] > 0.97 && p[2] > 0.97;
 }
@@ -16,11 +21,14 @@ export function lighting(): ChapterChecks {
   return [
     ["colors", {
         "object-color": c => c.anyDrawnPixel(coral) && c.hasInShaders("lightColor \\* (?:\\w+\\.)?objectColor|objectColor \\* (?:\\w+\\.)?lightColor"),
-        "lamp-shader": c => c.built && c.hasInShaders("vec4 \\( 1\\.0 \\)|vec4 \\( 1\\.0f?(?: , 1\\.0f?){3} \\)|float4 \\( 1\\.0f?(?: , 1\\.0f?){3} \\)"),
+        // White, however it is written: vec4(1.0), vec4(1, 1, 1, 1), vec4(vec3(1.0), 1.0), float4(…). The lamp is not
+        // drawn until the next step, so the shader's code is what there is to look at.
+        "lamp-shader": c => c.built && c.hasInShaders("(?:vec4|float4) \\( 1.0 \\)|(?:vec4|float4) \\( 1.0(?: , 1.0){3} \\)|(?:vec4|float4) \\( (?:vec3|float3) \\( 1.0(?: , 1.0){0,2} \\) , 1.0 \\)"),
         "lamp": c => (c.scene?.draws.length ?? -1) >= 2 && c.anyDrawnPixel(white),
     }],
     ["basic-lighting", {
-        "ambient": c => c.drew && c.hasInShaders("ambientStrength"),
+        // Only ambient light: the object is a dim coral (0.1 × coral in the course), whatever the strength is called.
+        "ambient": c => c.drew && c.countPixels(dimCoral) > 300,
         "normals": c => c.built && c.hasInShaders("\\bin vec3 \\w*[Nn]ormal ;|: ?NORMAL\\b"),
         "diffuse": c => c.drew && c.hasInShaders("max \\( dot \\("),
         "normal-matrix": c => c.drew && c.hasInShaders("(?i)inverse|normalMatrix"),

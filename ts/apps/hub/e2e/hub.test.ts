@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { appDir, createWorld, electronPath, ensureDisplay, sandboxArgs, type World } from "./setup.js";
+import { appDir, createWorld, electronPath, ensureDisplay, exeName, sandboxArgs, type World } from "./setup.js";
+import { loadPlaywright } from "../../../e2e/support.js";
 
 // End-to-end: the built hub (npm run build) in Electron, with the world of setup.ts – a signed catalog of local
 // packages, so nothing is downloaded. Run with `npm run test:e2e` in ts/apps/hub.
@@ -31,7 +31,7 @@ interface ElectronApp {
   firstWindow(): Promise<Page>;
   close(): Promise<void>;
 }
-const playwright = createRequire(import.meta.url)("playwright") as { _electron: { launch(o: { executablePath: string; args: string[]; env: Record<string, string> }): Promise<ElectronApp> } };
+const playwright = loadPlaywright<{ _electron: { launch(o: { executablePath: string; args: string[]; env: Record<string, string> }): Promise<ElectronApp> } }>();
 
 const shots = process.env.CODESTEAD_E2E_SHOTS;
 
@@ -108,7 +108,7 @@ describe("the hub", () => {
   it("installs a tool and updates another from the catalog's packages", async () => {
     await card("codestead-gp").getByRole("button", { name: /Install/ }).click();
     await page.waitForFunction(`document.querySelector('[data-tool="codestead-gp"] .hub-status')?.textContent.includes("Installed: 0.2.5 · up to date")`, undefined, { timeout: 30_000 });
-    expect(existsSync(join(world.hubDir, "tools", "codestead-gp", "0.2.5", "Codestead.GP"))).toBe(true);
+    expect(existsSync(join(world.hubDir, "tools", "codestead-gp", "0.2.5", exeName("Codestead.GP")))).toBe(true);
 
     await card("codestead-linux").getByRole("button", { name: /Update to 0.6.5/ }).click();
     // An update shows what changed since the installed version.

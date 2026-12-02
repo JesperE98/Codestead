@@ -21,23 +21,28 @@ export function crate(c: CheckContext): boolean {
 
 export function textures(): Checks {
   return {
-    "load-image": c => c.built && c.has("stbi_load \\( \"(?:textures/)?container\\.png\"") && c.has("stbi_image_free"),
-    // OpenGL
-    "create-texture": c => c.built && c.has("glGenTextures \\( 1 , & texture1 \\)") && c.has("GL_TEXTURE_WRAP_S") && c.has("GL_TEXTURE_MIN_FILTER"),
+    // The image's path in the call or in a variable.
+    "load-image": c => c.built && c.has("stbi_load \\(") && c.has("\"[^\"]*container\\.png\"") && c.has("stbi_image_free"),
+    // OpenGL: the texture object (of any name; glCreateTextures and glTextureParameteri of DSA as well) and its settings.
+    "create-texture": c => c.built && c.has("glGenTextures \\( 1 , & @ \\)|glCreateTextures \\( GL_TEXTURE_2D , 1 , & @ \\)") && c.has("GL_TEXTURE_WRAP_S") && c.has("GL_TEXTURE_MIN_FILTER"),
     "upload": perApi({
-        opengl: c => c.built && c.has("glTexImage2D \\( GL_TEXTURE_2D") && c.has("glGenerateMipmap"),
+        opengl: c => c.built && c.has("glTexImage2D \\( GL_TEXTURE_2D|glTextureSubImage2D \\(") && c.has("glGenerateMipmap|glGenerateTextureMipmap"),
         d3d12: c => c.built && c.has("GetRequiredIntermediateSize \\(") && c.has("UpdateSubresources \\(") && c.has("D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE")}),
     // DirectX 12
-    "texture": c => c.built && c.has("CD3DX12_RESOURCE_DESC :: Tex2D \\(|D3D12_RESOURCE_DIMENSION_TEXTURE2D") && c.has("m_texture1"),
+    "texture": c => c.built && c.has("CD3DX12_RESOURCE_DESC :: Tex2D \\(|D3D12_RESOURCE_DIMENSION_TEXTURE2D") && c.has("CreateCommittedResource \\("),
     "srv": c => c.built && c.has("CreateShaderResourceView \\(") && c.has("D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE"),
     "root-signature": c => c.built && c.has("D3D12_DESCRIPTOR_RANGE_TYPE_SRV") && c.has("D3D12_STATIC_SAMPLER_DESC") && c.has("SetGraphicsRootDescriptorTable \\("),
-    "second-texture": c => c.built && c.has("stbi_load \\( \"awesomeface\\.png\"") && c.has("m_texture2"),
+    // The face loaded too, into a texture of any name (the next steps show it).
+    "second-texture": c => c.built && c.has("stbi_load \\(") && c.has("\"[^\"]*awesomeface\\.png\""),
     "mix-keys": c => c.built && c.has("VK_UP") && c.has("VK_DOWN"),
     // Vulkan
-    "staging-buffer": c => c.built && c.has("VK_BUFFER_USAGE_TRANSFER_SRC_BIT") && c.has("memcpy \\( data , pixels"),
+    // A buffer the pixels are copied into, of any name (the copy into the image follows in the next steps).
+    "staging-buffer": c => c.built && c.has("VK_BUFFER_USAGE_TRANSFER_SRC_BIT") && c.has("memcpy \\( @ , @ , @ \\)"),
     "texture-image": c => c.built && c.has("vkCreateImage \\(") && c.has("VK_IMAGE_USAGE_SAMPLED_BIT"),
     "layout-transitions": c => c.built && c.has("vkCmdPipelineBarrier") && c.has("vkCmdCopyBufferToImage") && c.has("VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL"),
-    "image-view": c => c.built && c.has("textureImageView = createImageView \\("),
+    // A view of the texture's image (its RGBA format; the swap chain's views use the swap chain's format), by the
+    // course's helper or by vkCreateImageView.
+    "image-view": c => c.built && c.has("(?:createImageView|vkCreateImageView|VkImageViewCreateInfo)[^;]*VK_FORMAT_R8G8B8A8_(?:UNORM|SRGB)|format = VK_FORMAT_R8G8B8A8_(?:UNORM|SRGB) ;[^}]*vkCreateImageView"),
     "sampler": c => c.built && c.has("vkCreateSampler \\(") && c.has("vkDestroySampler \\("),
     "descriptor-layout": c => c.built && c.has("VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER") && c.has("vkCreateDescriptorSetLayout \\(") && c.has("setLayoutCount = 1"),
     "descriptor-set": c => c.built && c.has("vkCreateDescriptorPool \\(") && c.has("vkAllocateDescriptorSets \\(") && c.has("vkUpdateDescriptorSets \\(") && c.has("vkCmdBindDescriptorSets \\("),

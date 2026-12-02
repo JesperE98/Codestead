@@ -467,7 +467,10 @@ async function main(): Promise<void> {
   // One hub per user, decided before anything else: a second start shows the first one (not in the installation
   // tests). A start that asks before this hub has its window is shown the window when it comes.
   if (!options.smokeTest) {
-    instance = new SingleInstance(HubInfo.id);
+    // The end-to-end tests' hub is one per test data folder: it never hands over to the user's own hub, nor to
+    // another test's.
+    const testHub = process.env.CODESTEAD_HUB_E2E === "1" ? `-e2e-${createHash("sha256").update(dataRoot).digest("hex").slice(0, 16)}` : "";
+    instance = new SingleInstance(HubInfo.id + testHub);
     if (!(await instance.claim(() => ((background = false), showFromBackground())))) {
       app.exit(0);
       return;
