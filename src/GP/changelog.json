@@ -1,5 +1,32 @@
 [
   {
+    "version": "0.2.15",
+    "date": "2026-12-02",
+    "changes": {
+      "en": [
+        "\"Check my code\" no longer needs the course's own names for what you build: in the lighting chapters, the 2D game and the guest articles, a task is checked by what your program draws and the values it hands the GPU, so your own structs, functions and uniforms (instead of Material, CalcDirLight, DoCollisions or getLightSpaceMatrix) pass as long as the result is the same. Steps that change nothing on screen look at what the code does, not what it is called."
+      ],
+      "sv": [
+        "”Kontrollera min kod” kräver inte längre kursens egna namn på det du bygger: i ljuskapitlen, 2D-spelet och gästartiklarna kontrolleras en uppgift efter vad programmet ritar och vilka värden det skickar till GPU:n, så egna structar, funktioner och uniforms (i stället för Material, CalcDirLight, DoCollisions eller getLightSpaceMatrix) godkänns så länge resultatet blir detsamma. Steg som inte ändrar något på skärmen tittar på vad koden gör, inte vad saker heter."
+      ],
+      "de": [
+        "„Meinen Code prüfen“ braucht nicht mehr die Namen des Kurses für das, was du baust: In den Beleuchtungskapiteln, im 2D-Spiel und in den Gastartikeln wird eine Aufgabe danach geprüft, was dein Programm zeichnet und welche Werte es an die GPU übergibt. Eigene Structs, Funktionen und Uniforms (statt Material, CalcDirLight, DoCollisions oder getLightSpaceMatrix) werden akzeptiert, solange das Ergebnis gleich ist. Schritte, die auf dem Bildschirm nichts ändern, prüfen, was der Code tut, nicht wie etwas heißt."
+      ],
+      "fr": [
+        "« Vérifier mon code » n'exige plus les noms du cours pour ce que vous construisez : dans les chapitres sur l'éclairage, le jeu 2D et les articles invités, une tâche est vérifiée d'après ce que votre programme dessine et les valeurs qu'il transmet au GPU. Vos propres structures, fonctions et uniforms (au lieu de Material, CalcDirLight, DoCollisions ou getLightSpaceMatrix) sont acceptés tant que le résultat est le même. Les étapes qui ne changent rien à l'écran regardent ce que fait le code, pas comment les choses s'appellent."
+      ],
+      "es": [
+        "«Revisar mi código» ya no exige los nombres del curso para lo que construyes: en los capítulos de iluminación, el juego 2D y los artículos invitados, una tarea se comprueba por lo que dibuja tu programa y los valores que envía a la GPU, así que tus propios structs, funciones y uniforms (en lugar de Material, CalcDirLight, DoCollisions o getLightSpaceMatrix) se aceptan mientras el resultado sea el mismo. Los pasos que no cambian nada en pantalla miran lo que hace el código, no cómo se llaman las cosas."
+      ],
+      "zh": [
+        "“检查我的代码”不再要求你使用课程自己的命名：在光照章节、2D 游戏和客座文章中，任务按你的程序画出的内容以及它传给 GPU 的数值来检查，所以只要结果相同，你自己的结构体、函数和 uniform（而不是 Material、CalcDirLight、DoCollisions 或 getLightSpaceMatrix）都会被接受。不改变屏幕内容的步骤会检查代码做了什么，而不是东西叫什么名字。"
+      ],
+      "ja": [
+        "「コードを確認」は、作るものにコースと同じ名前を求めなくなりました。ライティングの章、2D ゲーム、ゲスト記事では、プログラムが描く内容と GPU に渡す値で課題をチェックするため、結果が同じなら独自の構造体・関数・uniform（Material、CalcDirLight、DoCollisions、getLightSpaceMatrix の代わり）でも合格になります。画面が変わらないステップは、名前ではなくコードが何をするかを見ます。"
+      ]
+    }
+  },
+  {
     "version": "0.2.14",
     "date": "2026-12-02",
     "changes": {
