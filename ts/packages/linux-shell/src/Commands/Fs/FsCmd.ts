@@ -22,6 +22,8 @@ import { pwd } from "./FsCmd.Pwd.js";
 import { rm } from "./FsCmd.Rm.js";
 import { rmdir } from "./FsCmd.Rmdir.js";
 import { touch } from "./FsCmd.Touch.js";
+import { joinPath } from "../Util/UtilCmd.js";
+export { joinPath };
 
 export * from "./FsCmd.Cd.js";
 export * from "./FsCmd.Chmod.js";
@@ -35,10 +37,6 @@ export * from "./FsCmd.Pwd.js";
 export * from "./FsCmd.Rm.js";
 export * from "./FsCmd.Rmdir.js";
 export * from "./FsCmd.Touch.js";
-
-export function joinPath(dir: string, name: string): string {
-  return dir === "/" ? `/${name}` : `${dir}/${name}`;
-}
 
 function chownTree(node: FsNode, user: User): void {
   node.owner = user.name;

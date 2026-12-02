@@ -23,6 +23,8 @@ import { makepkg } from "./ReposCmd.Makepkg.js";
 import { moonphase } from "./ReposCmd.Moonphase.js";
 import { snowfall } from "./ReposCmd.Snowfall.js";
 import { yay } from "./ReposCmd.Yay.js";
+import { isRoot, dim, askYesNo } from "../Util/UtilCmd.js";
+export { isRoot, dim, askYesNo };
 
 export * from "./ReposCmd.AddAptRepository.js";
 export * from "./ReposCmd.Aur.js";
@@ -33,14 +35,6 @@ export * from "./ReposCmd.Moonphase.js";
 export * from "./ReposCmd.Ppa.js";
 export * from "./ReposCmd.Snowfall.js";
 export * from "./ReposCmd.Yay.js";
-
-export function isRoot(sh: Shell): boolean {
-  return sh.currentUser().uid === 0;
-}
-
-export function dim(sh: Shell, key: string, args?: MsgArgs): string {
-  return `${UtilCmd.Color.dim}${sh.msg(key, args)}${UtilCmd.Color.reset}\n`;
-}
 
 export function pkgById(id: string): PackageDef {
   return PackagesLib.packages.find((p) => p.id === id)!;
@@ -62,22 +56,6 @@ export function round(v: number): number {
 
 export function kids(...items: [string, FsNode][]): Obj<FsNode> {
   return new Map(items);
-}
-
-/**
- * Asks yes/no unless assumeYes. If input comes from a pipe the answer is read from there.
- * (The same behaviour as the package managers in PkgCmd.ts.)
- */
-export function askYesNo(ctx: CmdCtx, question: string, defaultYes: boolean, assumeYes: boolean, onYes: (io: Sink) => number, onNo: (io: Sink) => number): number {
-  if (assumeYes) return onYes(ctx);
-  if (ctx.stdin !== null) {
-    const answer = ctx.stdin.split("\n")[0]!.trim();
-    ctx.out(question + answer + "\n");
-    const yes = answer === "" ? defaultYes : /^(y|yes|j|ja)$/i.test(answer);
-    return yes ? onYes(ctx) : onNo(ctx);
-  }
-  ctx.sh.ask(question, defaultYes, (yes, io) => (yes ? onYes(io) : onNo(io)));
-  return 0;
 }
 
 /** Writes a file as root and creates the directories needed. */

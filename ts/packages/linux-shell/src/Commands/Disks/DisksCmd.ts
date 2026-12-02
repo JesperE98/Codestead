@@ -16,6 +16,8 @@ import { mountCmd } from "./DisksCmd.Mount.js";
 import { swapon } from "./DisksCmd.Swapon.js";
 import { sync } from "./DisksCmd.Sync.js";
 import { umount } from "./DisksCmd.Umount.js";
+import { isRoot, tip } from "../Util/UtilCmd.js";
+export { isRoot, tip };
 
 export * from "./DisksCmd.Blkid.js";
 export * from "./DisksCmd.Df.js";
@@ -27,14 +29,6 @@ export * from "./DisksCmd.Mount.js";
 export * from "./DisksCmd.Swapon.js";
 export * from "./DisksCmd.Sync.js";
 export * from "./DisksCmd.Umount.js";
-
-export function isRoot(ctx: CmdCtx): boolean {
-  return ctx.sh.currentUser().uid === 0;
-}
-
-export function tip(ctx: CmdCtx, key: string, args?: MsgArgs): void {
-  ctx.err(`${UtilCmd.Color.dim}${ctx.sh.msg(key, args)}${UtilCmd.Color.reset}\n`);
-}
 
 /**
  * Writes a table with columns. Cells may have several lines (\n), e.g. when a partition is

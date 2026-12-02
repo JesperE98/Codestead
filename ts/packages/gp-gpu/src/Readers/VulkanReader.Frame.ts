@@ -29,15 +29,10 @@ import { addDeviceOps, allShaderBlocks, deviceTextures, deviceVertices, register
 import { parameters, pipelines, runtimePipeline } from "./VulkanReader.Pipelines.js";
 import { GlReader } from "./GlReader.js";
 import type { VulkanReader } from "./VulkanReader.js";
+import { skipTake, flattenValue as flatten } from "./ReaderValues.js";
 
 type VertexMap = Map<string, ShaderValue>;
 type TextureLookup = (name: string, u: number, v: number) => number[];
-
-/** LINQ's Skip(n).Take(m) of a list. */
-function skipTake<T>(list: readonly T[], skip: number, take: number): T[] {
-  const from = Math.max(0, skip);
-  return list.slice(from, from + Math.max(0, take));
-}
 
 /** C#'s CullMode from a VkCullModeFlags name. */
 function cullOf(cull: string): CullMode {
@@ -584,15 +579,6 @@ function modelVertices(r: VulkanReader, fields: StructField[], into: VertexMap[]
     for (const x of mesh.indices) r.modelIndices.push(x + baseVertex);
   }
   return true;
-}
-
-function flatten(v: ShaderValue, into: number[]): void {
-  if (v.v !== null) into.push(...v.v);
-  else if (v.packed !== null) for (const x of v.packed) into.push(x);
-  else {
-    const items = v.items;
-    if (items !== null) for (const i of items) flatten(i, into);
-  }
 }
 
 /**
