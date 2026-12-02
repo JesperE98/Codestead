@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -6,20 +6,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import { appDirOf } from "../../../e2e/support.js";
 
 // A world for the hub without any network: a catalog signed with a throw-away key (like packaging/hub-e2e.sh), whose
 // tools are small packages on disk (file:// addresses), a data folder where Codestead Linux 0.6.3 is already installed
 // (with a profile), and the options that make the hub use them (CODESTEAD_HUB_E2E=1 --catalog … --public-key …).
 
-export const appDir = fileURLToPath(new URL("..", import.meta.url));
+export const appDir = appDirOf(import.meta.url);
 export const electronPath: string = createRequire(import.meta.url)("electron") as unknown as string;
 
 /** A gzipped ustar archive with these files (mode 0755). */
-function tarGz(files: Record<string, string>): Buffer {
+function tarGz(files: Record<string, string | Buffer>): Buffer {
   const blocks: Buffer[] = [];
   const octal = (v: number, n: number) => v.toString(8).padStart(n - 1, "0") + "\0";
   for (const [name, text] of Object.entries(files)) {
-    const data = Buffer.from(text);
+    const data = typeof text === "string" ? Buffer.from(text) : text;
     const h = Buffer.alloc(512);
     h.write(name, 0);
     h.write(octal(0o755, 8), 100);
@@ -43,6 +44,38 @@ function tarGz(files: Record<string, string>): Buffer {
 const changes = (versions: string[], what: string) =>
   versions.map((v, i) => ({ version: v, date: `2026-11-1${i}`, changes: { en: [`${what} ${v}: something new`], sv: [`${what} ${v}: något nytt`] } }));
 
+/** The fake tool on Windows, in C#: tools/<id>/<version>/<exe>, so it knows its id and version from its folder. */
+const windowsToolSource = `using System;
+using System.IO;
+class Tool {
+  static int Main(string[] args) {
+    string version = Path.GetFileName(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\\\'));
+    string id = Path.GetFileName(Path.GetDirectoryName(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\\\')));
+    if (Array.IndexOf(args, "--smoke-test") >= 0) { Console.WriteLine("SMOKE OK " + id + " " + version + " (e2e)"); return 0; }
+    System.Threading.Thread.Sleep(1000);
+    return 0;
+  }
+}
+`;
+
+/**
+ * The fake tool as a Windows program (the hub starts a tool's executable itself, so a script will not do), compiled with
+ * the C# compiler of the .NET Framework that comes with Windows 10 and 11.
+ */
+function compileWindowsTool(dir: string): Buffer {
+  const csc = join(process.env.WINDIR ?? "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe");
+  if (!existsSync(csc)) throw new Error(`The hub's e2e tests on Windows need the .NET Framework's C# compiler: ${csc}`);
+  const source = join(dir, "Tool.cs");
+  const exe = join(dir, "Tool.exe");
+  writeFileSync(source, windowsToolSource);
+  const r = spawnSync(csc, ["/nologo", "/target:exe", `/out:${exe}`, source], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`csc failed: ${r.stdout}${r.stderr}`);
+  return readFileSync(exe);
+}
+
+/** A tool's executable file name on this system (Codestead.GP, or Codestead.GP.exe on Windows). */
+export const exeName = (name: string): string => (process.platform === "win32" ? name + ".exe" : name);
+
 export interface World {
   dir: string;
   hubDir: string;
@@ -62,11 +95,14 @@ export function createWorld(): World {
   const publicPem = join(dir, "pub.pem");
   writeFileSync(publicPem, publicKey.export({ type: "spki", format: "pem" }));
 
-  const rid = process.platform === "win32" ? "win-x64" : "linux-x64";
-  const asset = (id: string, version: string, exe: string) => {
+  const windows = process.platform === "win32";
+  const rid = windows ? "win-x64" : "linux-x64";
+  // A tool that answers --smoke-test like the real ones: a shell script, or on Windows a small program.
+  const windowsTool = windows ? compileWindowsTool(dir) : null;
+  const asset = (id: string, version: string, name: string) => {
+    const exe = exeName(name);
     const file = join(dir, `${id}-${version}-${rid}.tar.gz`);
-    // A tool that answers --smoke-test like the real ones.
-    writeFileSync(file, tarGz({ [exe]: `#!/bin/sh\necho "SMOKE OK ${id} ${version} (e2e)"\n` }));
+    writeFileSync(file, tarGz({ [exe]: windowsTool ?? `#!/bin/sh\necho "SMOKE OK ${id} ${version} (e2e)"\n` }));
     const bytes = readFileSync(file);
     return { url: pathToFileURL(file).href, sha256: createHash("sha256").update(bytes).digest("hex"), size: bytes.length, executable: exe };
   };
@@ -107,10 +143,11 @@ export function createWorld(): World {
   // Codestead Linux 0.6.3, installed earlier (by the C# hub or this one: the same current.json).
   const linux = join(hubDir, "tools", "codestead-linux");
   mkdirSync(join(linux, "0.6.3"), { recursive: true });
-  writeFileSync(join(linux, "0.6.3", "Codestead.Linux"), "#!/bin/sh\nsleep 1\n", { mode: 0o755 });
+  const linuxExe = exeName("Codestead.Linux");
+  writeFileSync(join(linux, "0.6.3", linuxExe), windowsTool ?? "#!/bin/sh\nsleep 1\n", { mode: 0o755 });
   writeFileSync(
     join(linux, "current.json"),
-    JSON.stringify({ id: "codestead-linux", version: "0.6.3", executable: "Codestead.Linux", directory: "", executablePath: "Codestead.Linux" }, null, 2),
+    JSON.stringify({ id: "codestead-linux", version: "0.6.3", executable: linuxExe, directory: "", executablePath: linuxExe }, null, 2),
   );
   // Its progress, written by the tool (profile.json).
   mkdirSync(join(dataDir, "codestead-linux"), { recursive: true });

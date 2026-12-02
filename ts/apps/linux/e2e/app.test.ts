@@ -4,10 +4,9 @@
 //
 //   npm run test:e2e            (in ts/apps/linux; set E2E_SKIP_BUILD=1 to use the last build)
 //
-// Playwright is not a dependency of the workspace: require("playwright") must find it (e.g. a global install on
-// NODE_PATH). On Linux without a display an Xvfb server is started for the test. Screenshots go to $E2E_SHOTS if set.
+// Playwright is not a dependency of the workspace: it is found on NODE_PATH or in npm's global folder (e2e/support.ts). On Linux without a display an Xvfb server is started for the test. Screenshots go to $E2E_SHOTS if set.
 
-import { type ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import * as os from "node:os";
@@ -17,6 +16,7 @@ import { Checkpoint } from "@codestead/learning";
 import { ChaptersLib, I18nLib, UiStrings } from "@codestead/linux-content";
 import { DistrosLib, Shell, UtilCmd, World } from "@codestead/linux-shell";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { appDirOf, buildApp, loadPlaywright } from "../../../e2e/support.js";
 
 // ---------- The little of Playwright this test uses ----------
 
@@ -58,7 +58,7 @@ interface PlaywrightElectron {
 }
 
 const require = createRequire(import.meta.url);
-const appDir = fileURLToPath(new URL("..", import.meta.url));
+const appDir = appDirOf(import.meta.url);
 const electronPath = require("electron") as string;
 const lang = "en";
 const t = (key: string, args?: Record<string, unknown>) => UiStrings.translate(lang, key, args);
@@ -88,7 +88,7 @@ function env(): Record<string, string | undefined> {
 }
 
 async function launch(): Promise<{ app: ElectronApp; page: Page }> {
-  const { _electron } = require("playwright") as { _electron: PlaywrightElectron };
+  const { _electron } = loadPlaywright<{ _electron: PlaywrightElectron }>();
   const app = await _electron.launch({ executablePath: electronPath, args: [appDir, ...rootArgs], env: env(), timeout: 60_000 });
   const page = await app.firstWindow();
   await page.locator(".cs-terminal input").waitFor({ state: "visible", timeout: 60_000 });
@@ -111,7 +111,7 @@ const firstChapter = ChaptersLib.chapters[0]!;
 const ubuntu = DistrosLib.getDistro("ubuntu");
 
 beforeAll(async () => {
-  if (process.env["E2E_SKIP_BUILD"] !== "1") execFileSync("npm", ["run", "build"], { cwd: appDir, stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } });
+  if (process.env["E2E_SKIP_BUILD"] !== "1") buildApp(appDir);
   await ensureDisplay();
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "codestead-linux-e2e-"));
   if (shots !== null) fs.mkdirSync(shots, { recursive: true });
