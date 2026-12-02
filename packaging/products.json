@@ -160,6 +160,8 @@
         "ts/packages/ui/src/Controls/Game/Views/CelebrationView.tsx",
         "ts/packages/ui/src/Controls/Game/Views/GameBar.tsx",
         "ts/packages/ui/src/Controls/Game/Views/NoticeLayer.tsx",
+        "ts/packages/ui/src/electron/LearningApp.ts",
+        "ts/packages/ui/src/electron/LearningBridge.ts",
         "ts/packages/learning/src/Game",
         "ts/packages/learning/src/ChapterKinds.ts",
         "ts/packages/learning/src/Checkpoint.ts",

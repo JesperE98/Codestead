@@ -24,7 +24,7 @@ import type { CatalogLoad, HubStartInfo, Outcome, SyncChoice, TrayMenu } from ".
 import { HubInfo } from "../src/HubInfo.js";
 import { HubOptions } from "../src/HubOptions.js";
 import { Ipc } from "../src/ipc.js";
-import { FileStorage } from "./FileStorage.js";
+import { FileStorage } from "@codestead/ui/file-storage";
 import { HubTray } from "./HubTray.js";
 
 // The hub's main process: Program.cs (--version, one hub per user, the options), App.axaml.cs (the window, starting in
@@ -84,7 +84,7 @@ function syncState(folder: string, ...parts: string[]): string {
 /** The sync folder saved last time, if it still makes sense. */
 function loadSyncFolder(): string | null {
   try {
-    const v = JSON.parse(new FileStorage(HubInfo.id).loadText("sync") ?? "null") as { folder?: unknown } | null;
+    const v = JSON.parse(FileStorage.forTool(HubInfo.id).loadText("sync") ?? "null") as { folder?: unknown } | null;
     return typeof v?.folder === "string" && isAbsolute(v.folder) ? v.folder : null;
   } catch {
     return null;
@@ -104,7 +104,7 @@ function overlapsData(folder: string): boolean {
 /** Uses this sync folder from now on (null: stop syncing); the bases of the last one are of no use. */
 function setSyncFolder(folder: string | null): void {
   syncFolder = folder;
-  new FileStorage(HubInfo.id).saveText("sync", JSON.stringify({ folder }));
+  FileStorage.forTool(HubInfo.id).saveText("sync", JSON.stringify({ folder }));
   // After a sync that is still running with the old folder, which would write its bases again.
   const forget = () => rmSync(join(dataRoot, "sync"), { recursive: true, force: true });
   if (hubSync === null) forget();
@@ -297,7 +297,7 @@ function registerIpc(): void {
   // Storage: the hub's own and each tool's data folder (ids and names are checked: they become paths).
   const storageFor = (toolId: unknown, name: unknown) => {
     if (typeof toolId !== "string" || !isSafeId(toolId) || typeof name !== "string" || !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(name)) return null;
-    return new FileStorage(toolId);
+    return FileStorage.forTool(toolId);
   };
   ipcMain.on(Ipc.storageLoad, (e, toolId: unknown, name: string) => {
     e.returnValue = storageFor(toolId, name)?.loadText(name) ?? null;
@@ -488,7 +488,7 @@ async function main(): Promise<void> {
       backend: (folder) => new FolderBackend(folder),
       folders: (tool, folder) => ({
         tool,
-        files: new NodeFolder(new FileStorage(tool).directory),
+        files: new NodeFolder(FileStorage.forTool(tool).directory),
         bases: new NodeFolder(syncState(folder, tool, "base")),
         backups: new NodeFolder(syncState(folder, tool, "backup")),
       }),

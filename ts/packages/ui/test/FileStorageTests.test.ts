@@ -1,12 +1,12 @@
-// The Electron main process's Storage (C#'s Codestead.UI.Storage): <name>.json in the tool's data folder, the same
+// The Electron main processes' Storage (the hub's and the learning apps') (C#'s Codestead.UI.Storage): <name>.json in the tool's data folder, the same
 // folder as the C# app's, written atomically.
 
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { storageDirectory } from "@codestead/ui";
+import { storageDirectory } from "../src/Storage.js";
 import { afterEach, describe, expect, it } from "vitest";
-import { FileStorage } from "../electron/FileStorage.js";
+import { FileStorage } from "../src/electron/FileStorage.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -59,5 +59,13 @@ describe("FileStorageTests", () => {
       "C:\\Users\\e\\AppData\\Roaming\\Codestead\\codestead-linux",
     );
     expect(storageDirectory("codestead-linux", { platform: "linux", env: { CODESTEAD_DATA_DIR: "/tmp/d" }, home: "/home/elev" })).toBe("/tmp/d/codestead-linux");
+  });
+
+  it("forTool: verktygets mapp under en vald grundmapp", () => {
+    const root = temp();
+    const s = FileStorage.forTool("codestead-gp", root);
+    expect(s.directory).toBe(path.join(root, "codestead-gp"));
+    s.saveText("project.opengl.hello-triangle", "{}");
+    expect(fs.readdirSync(s.directory)).toEqual(["project.opengl.hello-triangle.json"]);
   });
 });

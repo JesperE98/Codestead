@@ -1,5 +1,32 @@
 [
   {
+    "version": "0.2.12",
+    "date": "2026-12-02",
+    "changes": {
+      "en": [
+        "Under the hood: the hub saves its settings and your tools' files with the same code as Codestead Linux and Codestead GP (nothing changes in how it works)."
+      ],
+      "sv": [
+        "Under huven: hubben sparar sina inställningar och verktygens filer med samma kod som Codestead Linux och Codestead GP (inget ändras i hur den fungerar)."
+      ],
+      "de": [
+        "Unter der Haube: Der Hub speichert seine Einstellungen und die Dateien deiner Tools mit demselben Code wie Codestead Linux und Codestead GP (an der Bedienung ändert sich nichts)."
+      ],
+      "fr": [
+        "Sous le capot : le hub enregistre ses réglages et les fichiers de vos outils avec le même code que Codestead Linux et Codestead GP (rien ne change dans l'utilisation)."
+      ],
+      "es": [
+        "Por dentro: el hub guarda su configuración y los archivos de tus herramientas con el mismo código que Codestead Linux y Codestead GP (nada cambia en su uso)."
+      ],
+      "zh": [
+        "底层改进：中心现在用与 Codestead Linux 和 Codestead GP 相同的代码保存其设置和各工具的文件（使用方式没有任何变化）。"
+      ],
+      "ja": [
+        "内部の改善：ハブは設定とツールのファイルを Codestead Linux や Codestead GP と同じコードで保存するようになりました（使い方は何も変わりません）。"
+      ]
+    }
+  },
+  {
     "version": "0.2.11",
     "date": "2026-12-01",
     "changes": {

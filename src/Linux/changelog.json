@@ -1,5 +1,32 @@
 [
   {
+    "version": "0.6.13",
+    "date": "2026-12-02",
+    "changes": {
+      "en": [
+        "Under the hood: starting the app, its window and saving your progress now use the same code as Codestead GP (nothing changes in how the app works)."
+      ],
+      "sv": [
+        "Under huven: appens start, fönster och sparandet av dina framsteg använder nu samma kod som Codestead GP (inget ändras i hur appen fungerar)."
+      ],
+      "de": [
+        "Unter der Haube: Start, Fenster und das Speichern deines Fortschritts nutzen jetzt denselben Code wie Codestead GP (an der Bedienung ändert sich nichts)."
+      ],
+      "fr": [
+        "Sous le capot : le démarrage, la fenêtre et l'enregistrement de votre progression utilisent désormais le même code que Codestead GP (rien ne change dans l'utilisation)."
+      ],
+      "es": [
+        "Por dentro: el inicio, la ventana y el guardado de tu progreso usan ahora el mismo código que Codestead GP (nada cambia en el uso de la aplicación)."
+      ],
+      "zh": [
+        "底层改进：应用的启动、窗口和进度保存现在与 Codestead GP 使用相同的代码（使用方式没有任何变化）。"
+      ],
+      "ja": [
+        "内部の改善：アプリの起動、ウィンドウ、進み具合の保存が Codestead GP と同じコードを使うようになりました（使い方は何も変わりません）。"
+      ]
+    }
+  },
+  {
     "version": "0.6.12",
     "date": "2026-12-01",
     "changes": {
