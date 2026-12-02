@@ -30,6 +30,8 @@ import { unzip } from "./ArchiveCmd.Unzip.js";
 import { zip } from "./ArchiveCmd.Zip.js";
 import type { ArchiveEntry } from "./ArchiveEntry.js";
 import type { GzPayload } from "./GzPayload.js";
+import { joinPath } from "../Util/UtilCmd.js";
+export { joinPath };
 
 export type { ArchiveEntry } from "./ArchiveEntry.js";
 export type { GzPayload } from "./GzPayload.js";
@@ -96,10 +98,6 @@ export function readArchive(content: string): { format: string; entries: Archive
 }
 
 // ---------------------------------------------------------------- helpers
-
-export function joinPath(dir: string, name: string): string {
-  return dir === "/" ? `/${name}` : `${dir}/${name}`;
-}
 
 /** How tar and zip show an entry: directories get a trailing /. */
 export function entryLabel(e: ArchiveEntry): string {

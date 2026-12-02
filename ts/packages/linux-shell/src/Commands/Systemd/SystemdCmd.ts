@@ -14,6 +14,8 @@ import { hostnamectl } from "./SystemdCmd.Hostnamectl.js";
 import { journalctl } from "./SystemdCmd.Journalctl.js";
 import { rebootCmd } from "./SystemdCmd.Reboot.js";
 import { systemctl } from "./SystemdCmd.Systemctl.js";
+import { isRoot, tip } from "../Util/UtilCmd.js";
+export { isRoot, tip };
 
 export * from "./SystemdCmd.Analyze.js";
 export * from "./SystemdCmd.Hostnamectl.js";
@@ -66,10 +68,6 @@ export function paint(ctx: CmdCtx, code: string, s: string): string {
   return ctx.isTTY ? `${code}${s}${UtilCmd.Color.reset}` : s;
 }
 
-export function tip(ctx: CmdCtx, key: string, args?: MsgArgs): void {
-  ctx.err(`${UtilCmd.Color.dim}${ctx.sh.msg(key, args)}${UtilCmd.Color.reset}\n`);
-}
-
 export function journalLine(ctx: CmdCtx, e: JournalEntry, output = "short"): string {
   if (output === "cat") return e.msg;
   const time = output === "short-iso" ? isoTime(e.t) : shortTime(e.t);
@@ -83,10 +81,6 @@ export const Auth = "Interactive authentication required.";
 
 export function sudoTip(ctx: CmdCtx): void {
   tip(ctx, "systemd.needsRoot");
-}
-
-export function isRoot(ctx: CmdCtx): boolean {
-  return ctx.sh.currentUser().uid === 0;
 }
 
 export function replaceFirst(s: string, find: string, repl: string): string {

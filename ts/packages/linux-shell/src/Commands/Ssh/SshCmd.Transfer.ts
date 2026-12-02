@@ -9,6 +9,8 @@ import type { FsNode } from "../../Vfs/FsNode.js";
 import type { User } from "../../Vfs/User.js";
 import * as VfsLib from "../../Vfs/VfsLib.js";
 import { authenticate, parseDest, serverFor, sshConnect } from "./SshCmd.js";
+import { joinPath } from "../Util/UtilCmd.js";
+export { joinPath };
 
 /** One side of a copy: a path on this computer or on the server. */
 export interface Place {
@@ -32,10 +34,6 @@ export function splitRemote(arg: string): { raw: string; path: string } | null {
   if (!m) return null;
   const raw = (m[1] !== undefined ? m[1] + "@" : "") + m[2]!;
   return { raw, path: m[3]! };
-}
-
-export function joinPath(dir: string, name: string): string {
-  return dir === "/" ? `/${name}` : `${dir}/${name}`;
 }
 
 export function localPlace(sh: Shell, arg: string): Place {

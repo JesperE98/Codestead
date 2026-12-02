@@ -21,6 +21,8 @@ import { ping } from "./NetCmd.Ping.js";
 import { ss } from "./NetCmd.Ss.js";
 import { traceroute } from "./NetCmd.Traceroute.js";
 import { wget } from "./NetCmd.Wget.js";
+import { isRoot } from "../Util/UtilCmd.js";
+export { isRoot };
 
 export * from "./NetCmd.Curl.js";
 export * from "./NetCmd.Dig.js";
@@ -36,10 +38,6 @@ export * from "./NetCmd.Wget.js";
 
 export function note(ctx: CmdCtx, key: string, args?: MsgArgs): void {
   ctx.err(`${UtilCmd.Color.dim}${ctx.sh.msg(key, args)}${UtilCmd.Color.reset}\n`);
-}
-
-export function isRoot(ctx: CmdCtx): boolean {
-  return ctx.sh.currentUser().uid === 0;
 }
 
 export function isInteger(n: number): boolean {

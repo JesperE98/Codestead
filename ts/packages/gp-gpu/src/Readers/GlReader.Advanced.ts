@@ -16,6 +16,7 @@ import { ShaderValue } from "../Shading/ShaderValue.js";
 import { CppSource } from "./CppSource.js";
 import { FormatChannels } from "./FormatChannels.js";
 import { names, objOf, vaoOf } from "./GlReader.Calls.js";
+import { Compare, Factor, Op, Stencil } from "./PipelineEnums.js";
 import { draw } from "./GlReader.Draw.js";
 import { boundTexture } from "./GlReader.Textures.js";
 import type { GlReader } from "./GlReader.js";
@@ -442,60 +443,10 @@ const isTrue = (v: string): boolean => {
 };
 
 /** @internal */
-export function compareOf(v: string): CompareFunc {
-  switch (trimNet(v)) {
-    case "GL_NEVER": return CompareFunc.Never;
-    case "GL_LESS": return CompareFunc.Less;
-    case "GL_EQUAL": return CompareFunc.Equal;
-    case "GL_LEQUAL": return CompareFunc.LessEqual;
-    case "GL_GREATER": return CompareFunc.Greater;
-    case "GL_NOTEQUAL": return CompareFunc.NotEqual;
-    case "GL_GEQUAL": return CompareFunc.GreaterEqual;
-    default: return CompareFunc.Always;
-  }
-}
-
-function stencilOpOf(v: string): StencilOp {
-  switch (trimNet(v)) {
-    case "GL_ZERO": return StencilOp.Zero;
-    case "GL_REPLACE": return StencilOp.Replace;
-    case "GL_INCR": return StencilOp.Increment;
-    case "GL_INCR_WRAP": return StencilOp.IncrementWrap;
-    case "GL_DECR": return StencilOp.Decrement;
-    case "GL_DECR_WRAP": return StencilOp.DecrementWrap;
-    case "GL_INVERT": return StencilOp.Invert;
-    default: return StencilOp.Keep;
-  }
-}
-
-function factorOf(v: string): BlendFactor {
-  switch (trimNet(v)) {
-    case "GL_ZERO": return BlendFactor.Zero;
-    case "GL_SRC_COLOR": return BlendFactor.SrcColor;
-    case "GL_ONE_MINUS_SRC_COLOR": return BlendFactor.OneMinusSrcColor;
-    case "GL_DST_COLOR": return BlendFactor.DstColor;
-    case "GL_ONE_MINUS_DST_COLOR": return BlendFactor.OneMinusDstColor;
-    case "GL_SRC_ALPHA": return BlendFactor.SrcAlpha;
-    case "GL_ONE_MINUS_SRC_ALPHA": return BlendFactor.OneMinusSrcAlpha;
-    case "GL_DST_ALPHA": return BlendFactor.DstAlpha;
-    case "GL_ONE_MINUS_DST_ALPHA": return BlendFactor.OneMinusDstAlpha;
-    case "GL_CONSTANT_COLOR": return BlendFactor.ConstantColor;
-    case "GL_ONE_MINUS_CONSTANT_COLOR": return BlendFactor.OneMinusConstantColor;
-    case "GL_CONSTANT_ALPHA": return BlendFactor.ConstantAlpha;
-    case "GL_ONE_MINUS_CONSTANT_ALPHA": return BlendFactor.OneMinusConstantAlpha;
-    default: return BlendFactor.One;
-  }
-}
-
-function blendOpOf(v: string): BlendOp {
-  switch (trimNet(v)) {
-    case "GL_FUNC_SUBTRACT": return BlendOp.Subtract;
-    case "GL_FUNC_REVERSE_SUBTRACT": return BlendOp.ReverseSubtract;
-    case "GL_MIN": return BlendOp.Min;
-    case "GL_MAX": return BlendOp.Max;
-    default: return BlendOp.Add;
-  }
-}
+export const compareOf = (v: string): CompareFunc => Compare.of("gl", trimNet(v));
+const stencilOpOf = (v: string): StencilOp => Stencil.of("gl", trimNet(v));
+const factorOf = (v: string): BlendFactor => Factor.of("gl", trimNet(v));
+const blendOpOf = (v: string): BlendOp => Op.of("gl", trimNet(v));
 
 /**
  * @internal The values of a program's uniform blocks (layout (std140) uniform Matrices { … }): the block's binding

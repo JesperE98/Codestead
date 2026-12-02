@@ -36,6 +36,8 @@ import { userdel } from "./UsersCmd.Userdel.js";
 import { usermod } from "./UsersCmd.Usermod.js";
 import { w } from "./UsersCmd.W.js";
 import { who } from "./UsersCmd.Who.js";
+import { isRoot, dim } from "../Util/UtilCmd.js";
+export { isRoot, dim };
 
 export * from "./UsersCmd.Adduser.js";
 export * from "./UsersCmd.Chage.js";
@@ -56,14 +58,6 @@ export * from "./UsersCmd.W.js";
 export * from "./UsersCmd.Who.js";
 
 // ---------- Helpers ----------
-
-export function dim(sh: Shell, key: string, args?: MsgArgs): string {
-  return `${UtilCmd.Color.dim}${sh.msg(key, args)}${UtilCmd.Color.reset}\n`;
-}
-
-export function isRoot(sh: Shell): boolean {
-  return sh.currentUser().uid === 0;
-}
 
 /** Like shadow-utils: "useradd: Permission denied." followed by the file not being lockable. */
 export function denied(ctx: CmdCtx, file = "/etc/passwd"): number {

@@ -15,6 +15,7 @@ import { PipelineState } from "./PipelineState.js";
 import type { VulkanDevice } from "./VulkanDevice.js";
 import { GlReader } from "./GlReader.js";
 import type { VulkanReader } from "./VulkanReader.js";
+import { findField as find } from "./ReaderValues.js";
 
 function cullOf(cull: string): CullMode {
   return cull.includes("FRONT_AND_BACK") ? CullMode.FrontAndBack : cull.includes("BACK") ? CullMode.Back : cull.includes("FRONT") ? CullMode.Front : CullMode.None;
@@ -150,23 +151,6 @@ function runtimeAttachments(info: ShaderValue | null): ((name: string) => string
   if (items === null || items.length === 0) return null;
   const count = clamp(toInt(find(blend, "attachmentCount", 0)?.x ?? 1), 1, items.length);
   return items.slice(0, count).map((item) => (name: string) => fieldText(item.fields?.get(name)));
-}
-
-/** A field of a create-info by its name, anywhere in it (pColorBlendState → pAttachments → dstColorBlendFactor). */
-function find(v: ShaderValue | null, name: string, depth: number): ShaderValue | null {
-  if (v === null || depth > 6) return null;
-  const f = v.fields;
-  if (f !== null) {
-    const direct = f.get(name);
-    if (direct !== undefined) return direct;
-    for (const child of f.values()) {
-      const found = find(child, name, depth + 1);
-      if (found !== null) return found;
-    }
-  }
-  const items = v.items;
-  if (items !== null && items.length > 0) return find(items[0]!, name, depth + 1);
-  return null;
 }
 
 /** The parameter names of a function definition. */

@@ -37,6 +37,7 @@ import { PipelineState } from "./PipelineState.js";
 import { StbImage } from "./StbImage.js";
 import { StructLayout } from "./StructLayout.js";
 import { TextureBinding } from "./TextureBinding.js";
+import { skipTake, flattenValue as flatten } from "./ReaderValues.js";
 
 type TextureLookup = (name: string, u: number, v: number) => number[];
 type CubeLookup = (name: string, x: number, y: number, z: number) => number[] | null;
@@ -49,12 +50,6 @@ interface LayoutElement {
   readonly comps: number;
   readonly instance: boolean;
   readonly step: number;
-}
-
-/** LINQ's Skip(s).Take(n) (a negative count takes nothing, a negative skip skips nothing). */
-function skipTake<T>(list: readonly T[], skip: number, take: number): T[] {
-  const s = Math.max(0, skip);
-  return list.slice(s, s + Math.max(0, take));
 }
 
 /** GroupBy(o => o.BeforeDraw).ToDictionary(…): the ops by the draw they come before, in first-seen order. */
@@ -834,15 +829,6 @@ function vertexData(r: D3D12Reader, into: VertexData[]): boolean {
     into.push(dict);
   }
   return true;
-}
-
-function flatten(v: ShaderValue, into: number[]): void {
-  if (v.v !== null) into.push(...v.v);
-  else if (v.packed !== null) into.push(...v.packed);
-  else {
-    const items = v.items;
-    if (items !== null) for (const i of items) flatten(i, into);
-  }
 }
 
 const isIndexType = (type: string | null): boolean => type !== null

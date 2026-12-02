@@ -20,6 +20,8 @@ import { scp } from "./SshCmd.Scp.js";
 import { ssh } from "./SshCmd.Ssh.js";
 import { sshCopyId } from "./SshCmd.SshCopyId.js";
 import { sshKeygen } from "./SshCmd.SshKeygen.js";
+import { dim } from "../Util/UtilCmd.js";
+export { dim };
 
 export * from "./SshCmd.Rsync.js";
 export * from "./SshCmd.Scp.js";
@@ -27,10 +29,6 @@ export * from "./SshCmd.Ssh.js";
 export * from "./SshCmd.SshCopyId.js";
 export * from "./SshCmd.SshKeygen.js";
 export * from "./SshCmd.Transfer.js";
-
-export function dim(sh: Shell, key: string, args?: MsgArgs): string {
-  return `${UtilCmd.Color.dim}${sh.msg(key, args)}${UtilCmd.Color.reset}\n`;
-}
 
 export const HostFp = "SHA256:q7Jx3MmP0yZk8VbW1sTn4dLr9HcE2uFgA6oYiKjN5Rw";
 const hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHk3c2VydmVyLmxhbi1zaW11bGVyYWQtdsOkcmRueWNrZWw";

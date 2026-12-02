@@ -2,7 +2,10 @@
 // reading input files, dates, file modes, colours, sizes and man page formatting.
 
 import { Js } from "../../Js.js";
+import type { MsgArgs } from "../../ShellI18n.js";
+import type { Shell } from "../../Shell/Shell.js";
 import type { CmdCtx } from "../../Types/CmdCtx.js";
+import type { Sink } from "../../Types/Sink.js";
 import { FsError } from "../../Vfs/FsError.js";
 import type { FsNode } from "../../Vfs/FsNode.js";
 import type { Input } from "./Input.js";
@@ -246,4 +249,44 @@ export function formatMan(name: string, body: string): string {
   const pad = Math.max(1, Math.trunc((72 - title.length * 2 - mid.length) / 2));
   const spaces = " ".repeat(pad);
   return `${title}${spaces}${mid}${spaces}${title}\n\n${body.trim()}\n\n`;
+}
+
+// ---------------------------------------------------------------- shared by the command groups
+// (each group exports the ones it uses again under the same name, as each C# group had its own)
+
+/** Is the current user root (uid 0)? */
+export function isRoot(where: CmdCtx | Shell): boolean {
+  const sh = "sh" in where ? where.sh : where;
+  return sh.currentUser().uid === 0;
+}
+
+/** A path in a directory: "/" + name at the root, dir/name elsewhere. */
+export function joinPath(dir: string, name: string): string {
+  return dir === "/" ? `/${name}` : `${dir}/${name}`;
+}
+
+/** A message in dim text, as a line. */
+export function dim(sh: Shell, key: string, args?: MsgArgs): string {
+  return `${Color.dim}${sh.msg(key, args)}${Color.reset}\n`;
+}
+
+/** A hint in dim text on standard error. */
+export function tip(ctx: CmdCtx, key: string, args?: MsgArgs): void {
+  ctx.err(dim(ctx.sh, key, args));
+}
+
+/**
+ * Asks "continue? [Y/n]" unless assumeYes (-y, --noconfirm). If input comes from a pipe (e.g. `yes | apt ...`) the
+ * answer is read from there.
+ */
+export function askYesNo(ctx: CmdCtx, question: string, defaultYes: boolean, assumeYes: boolean, onYes: (io: Sink) => number, onNo: (io: Sink) => number): number {
+  if (assumeYes) return onYes(ctx);
+  if (ctx.stdin !== null) {
+    const answer = ctx.stdin.split("\n")[0]!.trim();
+    ctx.out(question + answer + "\n");
+    const yes = answer === "" ? defaultYes : /^(y|yes|j|ja)$/i.test(answer);
+    return yes ? onYes(ctx) : onNo(ctx);
+  }
+  ctx.sh.ask(question, defaultYes, (yes, io) => (yes ? onYes(io) : onNo(io)));
+  return 0;
 }

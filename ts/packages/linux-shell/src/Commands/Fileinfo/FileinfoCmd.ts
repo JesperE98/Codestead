@@ -14,6 +14,8 @@ import { readlink } from "./FileinfoCmd.Readlink.js";
 import { realpath } from "./FileinfoCmd.Realpath.js";
 import { stat } from "./FileinfoCmd.Stat.js";
 import { umask } from "./FileinfoCmd.Umask.js";
+import { joinPath } from "../Util/UtilCmd.js";
+export { joinPath };
 
 export * from "./FileinfoCmd.File.js";
 export * from "./FileinfoCmd.Ln.js";
@@ -21,10 +23,6 @@ export * from "./FileinfoCmd.Readlink.js";
 export * from "./FileinfoCmd.Realpath.js";
 export * from "./FileinfoCmd.Stat.js";
 export * from "./FileinfoCmd.Umask.js";
-
-export function joinPath(dir: string, name: string): string {
-  return dir === "/" ? `/${name}` : `${dir}/${name}`;
-}
 
 /** The path from directory from to to, e.g. "../docs/a.txt". */
 export function relativePath(from: string, to: string): string {

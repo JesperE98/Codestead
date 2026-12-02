@@ -19,19 +19,13 @@ import * as UtilCmd from "../Util/UtilCmd.js";
 import { appImageRuntime } from "./UniversalCmd.AppImage.js";
 import { flatpak } from "./UniversalCmd.Flatpak.js";
 import { snap } from "./UniversalCmd.Snap.js";
+import { isRoot, dim } from "../Util/UtilCmd.js";
+export { isRoot, dim };
 
 export * from "./UniversalCmd.AppImage.js";
 export * from "./UniversalCmd.Flatpak.js";
 export * from "./UniversalCmd.FlatpakStore.js";
 export * from "./UniversalCmd.Snap.js";
-
-export function isRoot(sh: Shell): boolean {
-  return sh.currentUser().uid === 0;
-}
-
-export function dim(sh: Shell, key: string, args?: MsgArgs): string {
-  return `${UtilCmd.Color.dim}${sh.msg(key, args)}${UtilCmd.Color.reset}\n`;
-}
 
 export function flag(sh: Shell, key: string): boolean {
   return sh.flags.get(key) === true;

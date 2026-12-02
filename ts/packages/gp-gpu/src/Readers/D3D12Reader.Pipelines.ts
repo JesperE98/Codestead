@@ -17,6 +17,7 @@ import { depthEnabled } from "./D3D12Reader.Draw.js";
 import type { D3D12Reader } from "./D3D12Reader.js";
 import { PipelineInfo } from "./PipelineInfo.js";
 import { PipelineState } from "./PipelineState.js";
+import { findField as find } from "./ReaderValues.js";
 
 /** A shader of a pipeline: its program and entry point. */
 export interface Stage {
@@ -139,23 +140,6 @@ export function runtimePso(r: D3D12Reader, device: D3D12Device, handle: string):
   }
   r.runtimePsos.set(handle, result);
   return result;
-}
-
-/** A field of a description by its name, anywhere in it (BlendState → RenderTarget[0] → DestBlend). */
-function find(v: ShaderValue | null | undefined, name: string, depth: number): ShaderValue | null {
-  if (v === null || v === undefined || depth > 6) return null;
-  const f = v.fields;
-  if (f !== null) {
-    const direct = f.get(name);
-    if (direct !== undefined) return direct;
-    for (const child of f.values()) {
-      const found = find(child, name, depth + 1);
-      if (found !== null) return found;
-    }
-  }
-  const items = v.items;
-  if (items !== null && items.length > 0) return find(items[0], name, depth + 1);
-  return null;
 }
 
 export function pipelines(r: D3D12Reader): Map<string, PipelineInfo> {
