@@ -7,6 +7,16 @@ const fileNameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 
 /** name.Replace('\\', '/').TrimStart('.', '/'). */
 const normalize = (name: string): string => name.replaceAll("\\", "/").replace(/^[./]+/, "");
 
+const sourceExtensions = [".cpp", ".cc", ".cxx"];
+const cppExtensions = [...sourceExtensions, ".h", ".hpp"];
+const mainFunction = /\b(?:w?WinMain|main)\s*\(/;
+
+/** A class, or a struct with member functions. */
+const hasClass = (code: string): boolean => /\bclass\s+\w+\s*(?::[^{;]*)?\{|\bstruct\s+\w+\s*\{[^}]*\)\s*(?:const\s*)?\{/.test(code);
+
+/** A member function defined outside its class (void Renderer::draw() { … }). */
+const memberDefinition = /^[ \t]*(?:[\w:<>,*&]+[ \t*&]+)*\w+::~?\w+\s*\([^;{]*\)\s*(?:const\s*)?(?::[^{;]*)?\{/m;
+
 /** The learner's project: its files by path ("main.cpp", "shaders/shader.vert"), in the order they are shown. */
 export class GpuProject {
   /** The files by path, in order (C#'s OrderedDictionary: a Map keeps insertion order). */
@@ -15,6 +25,12 @@ export class GpuProject {
   /** Binary files the code loads (images), by path. They are shown but not edited. */
   assets = new Map<string, Uint8Array>();
 
+  /**
+   * Other paths of files: a course path ("shaders/shader.vert") that the learner's project has under a name of its own
+   * ("shaders/triangle.vert"), so that the course's name finds the learner's file.
+   */
+  aliases = new Map<string, string>();
+
   constructor(files?: Iterable<[string, string]>) {
     if (files) for (const [k, v] of files) this.files.set(k, v.replaceAll("\r\n", "\n"));
   }
@@ -22,6 +38,7 @@ export class GpuProject {
   clone(): GpuProject {
     const copy = new GpuProject(this.files);
     for (const [k, v] of this.assets) copy.assets.set(k, v);
+    for (const [k, v] of this.aliases) copy.aliases.set(k, v);
     return copy;
   }
 
@@ -35,14 +52,10 @@ export class GpuProject {
     return null;
   }
 
-  /** A file by its path, or by its name alone ("shader.vs" finds "shaders/shader.vs"). */
+  /** A file by its path, or by its name alone ("shader.vs" finds "shaders/shader.vs"), or by another path of it. */
   find(name: string): string | null {
-    name = normalize(name);
-    const text = this.files.get(name);
-    if (text !== undefined) return text;
-    const file = fileNameOf(name);
-    for (const [k, v] of this.files) if (fileNameOf(k) === file) return v;
-    return null;
+    const path = this.pathOf(name);
+    return path === null ? null : this.files.get(path)!;
   }
 
   pathOf(name: string): string | null {
@@ -50,38 +63,55 @@ export class GpuProject {
     if (this.files.has(name)) return name;
     const file = fileNameOf(name);
     for (const k of this.files.keys()) if (fileNameOf(k) === file) return k;
-    return null;
+    const alias = this.aliases.get(name) ?? [...this.aliases].find(([k]) => fileNameOf(k) === file)?.[1];
+    return alias !== undefined && this.files.has(alias) ? alias : null;
   }
 
   /**
    * The main file's text as the simulator reads it: the project's headers it includes that hold data (const float
    * LTC1[] = { … }) and free functions but no classes are appended after it, so their arrays and functions are known
-   * (the main file's own offsets and lines stay as they are).
+   * (the main file's own offsets and lines stay as they are). So are the project's other C++ source files without
+   * classes and without a main() of their own (a renderer.cpp with the functions main() calls), with the headers
+   * they include. Member functions defined in other files (void Renderer::draw() { … }) are not: the readers know
+   * the classes of learnopengl's headers (Shader, Model, Mesh), not classes of the learner's own spread over files.
    */
   mainText(): string {
     const main = this.mainFile;
     const text = this.files.get(main) ?? "";
+    const seen = new Set<string>([main]);
     let appended = "";
-    for (const m of matchesAll(/^[ \t]*#\s*include\s*"([^"]+)"/gm, text)) {
-      const header = this.find(m[1]!);
-      if (header === null || this.pathOf(m[1]!) === main) continue;
-      const code = CppSource.blankComments(header);
-      // A header with classes (learnopengl's Shader, Model, Mesh: the reader has them itself) is not read; data and
-      // free functions (assimp_glm_helpers.h's ConvertMatrixToGLMFormat) are.
-      if (/\bclass\s+\w+\s*(?::[^{;]*)?\{|\bstruct\s+\w+\s*\{[^}]*\)\s*(?:const\s*)?\{/.test(code)) continue;
-      appended += "\n// ---- " + m[1] + " ----\n" + code;
+    const headers = (source: string): void => {
+      for (const m of matchesAll(/^[ \t]*#\s*include\s*"([^"]+)"/gm, source)) {
+        const path = this.pathOf(m[1]!);
+        if (path === null || seen.has(path)) continue;
+        seen.add(path);
+        const code = CppSource.blankComments(this.files.get(path)!);
+        // A header with classes (learnopengl's Shader, Model, Mesh: the reader has them itself) is not read; data and
+        // free functions (assimp_glm_helpers.h's ConvertMatrixToGLMFormat) are.
+        if (hasClass(code)) continue;
+        appended += "\n// ---- " + m[1] + " ----\n" + code;
+      }
+    };
+    headers(text);
+    for (const [path, source] of this.files) {
+      if (seen.has(path) || !sourceExtensions.some((e) => path.endsWith(e))) continue;
+      const code = CppSource.blankComments(source);
+      if (mainFunction.test(code) || hasClass(code) || memberDefinition.test(code)) continue;
+      seen.add(path);
+      headers(source);
+      appended += "\n// ---- " + path + " ----\n" + code;
     }
     return appended.length === 0 ? text : text + "\n" + appended;
   }
 
-  /** The C++ sources (.cpp and .h files). */
+  /** The C++ sources (.cpp, .cc, .cxx, .h and .hpp files). */
   get cppFiles(): [string, string][] {
-    return [...this.files].filter(([k]) => k.endsWith(".cpp") || k.endsWith(".h") || k.endsWith(".hpp"));
+    return [...this.files].filter(([k]) => cppExtensions.some((e) => k.endsWith(e)));
   }
 
   /** The file that has main() (or WinMain/wWinMain), else the first .cpp file. */
   get mainFile(): string {
     const cpp = this.cppFiles;
-    return cpp.find(([, v]) => /\b(?:w?WinMain|main)\s*\(/.test(v))?.[0] ?? cpp[0]?.[0] ?? this.files.keys().next().value ?? "main.cpp";
+    return cpp.find(([, v]) => mainFunction.test(v))?.[0] ?? cpp[0]?.[0] ?? this.files.keys().next().value ?? "main.cpp";
   }
 }

@@ -5,31 +5,38 @@
     "changes": {
       "en": [
         "Under the hood: starting the app, its window and saving your progress now use the same code as Codestead Linux (nothing changes in how the app works).",
-        "\"Check my code\" accepts more correct solutions: a task solved in another way than the course's own solution – other names for variables and functions, numbers written differently (0.2 or 0.2f), code in a function of your own, or an equivalent call – is no longer marked wrong. Where it can, the check now looks at what your program draws and does rather than at how the code is written."
+        "\"Check my code\" accepts more correct solutions: a task solved in another way than the course's own solution – other names for variables and functions, numbers written differently (0.2 or 0.2f), code in a function of your own, or an equivalent call – is no longer marked wrong. Where it can, the check now looks at what your program draws and does rather than at how the code is written.",
+        "**Check my code** now reads your project by what your code uses: shaders with names of your own, headers of other names and code split into more files (renderer.cpp) are read and checked, not only the course's file names."
       ],
       "sv": [
         "Under huven: appens start, fönster och sparandet av dina framsteg använder nu samma kod som Codestead Linux (inget ändras i hur appen fungerar).",
-        "”Kontrollera min kod” godkänner fler korrekta lösningar: en uppgift som löses på ett annat sätt än kursens egen lösning – andra namn på variabler och funktioner, tal som skrivs annorlunda (0.2 eller 0.2f), kod i en egen funktion eller ett likvärdigt anrop – markeras inte längre som fel. Där det går tittar kontrollen nu på vad programmet ritar och gör snarare än på hur koden är skriven."
+        "”Kontrollera min kod” godkänner fler korrekta lösningar: en uppgift som löses på ett annat sätt än kursens egen lösning – andra namn på variabler och funktioner, tal som skrivs annorlunda (0.2 eller 0.2f), kod i en egen funktion eller ett likvärdigt anrop – markeras inte längre som fel. Där det går tittar kontrollen nu på vad programmet ritar och gör snarare än på hur koden är skriven.",
+        "**Kontrollera min kod** läser nu ditt projekt efter vad koden använder: shaders med egna namn, headers med andra namn och kod uppdelad i fler filer (renderer.cpp) läses och kontrolleras, inte bara kursens filnamn."
       ],
       "de": [
         "Unter der Haube: Start, Fenster und das Speichern deines Fortschritts nutzen jetzt denselben Code wie Codestead Linux (an der Bedienung ändert sich nichts).",
-        "„Meinen Code prüfen“ akzeptiert mehr richtige Lösungen: Eine Aufgabe, die anders gelöst ist als in der Lösung des Kurses – andere Namen für Variablen und Funktionen, anders geschriebene Zahlen (0.2 oder 0.2f), Code in einer eigenen Funktion oder ein gleichwertiger Aufruf –, wird nicht mehr als falsch markiert. Wo es geht, prüft die Kontrolle jetzt, was dein Programm zeichnet und tut, statt wie der Code geschrieben ist."
+        "„Meinen Code prüfen“ akzeptiert mehr richtige Lösungen: Eine Aufgabe, die anders gelöst ist als in der Lösung des Kurses – andere Namen für Variablen und Funktionen, anders geschriebene Zahlen (0.2 oder 0.2f), Code in einer eigenen Funktion oder ein gleichwertiger Aufruf –, wird nicht mehr als falsch markiert. Wo es geht, prüft die Kontrolle jetzt, was dein Programm zeichnet und tut, statt wie der Code geschrieben ist.",
+        "*Check my code* liest dein Projekt jetzt danach, was dein Code verwendet: Shader mit eigenen Namen, Header mit anderen Namen und auf mehrere Dateien verteilter Code (renderer.cpp) werden gelesen und geprüft, nicht nur die Dateinamen des Kurses."
       ],
       "fr": [
         "Sous le capot : le démarrage, la fenêtre et l'enregistrement de votre progression utilisent désormais le même code que Codestead Linux (rien ne change dans l'utilisation).",
-        "« Vérifier mon code » accepte davantage de solutions correctes : une tâche résolue autrement que dans la solution du cours – d'autres noms de variables et de fonctions, des nombres écrits différemment (0.2 ou 0.2f), du code dans votre propre fonction ou un appel équivalent – n'est plus marquée comme fausse. Quand c'est possible, la vérification regarde maintenant ce que votre programme dessine et fait plutôt que la façon dont le code est écrit."
+        "« Vérifier mon code » accepte davantage de solutions correctes : une tâche résolue autrement que dans la solution du cours – d'autres noms de variables et de fonctions, des nombres écrits différemment (0.2 ou 0.2f), du code dans votre propre fonction ou un appel équivalent – n'est plus marquée comme fausse. Quand c'est possible, la vérification regarde maintenant ce que votre programme dessine et fait plutôt que la façon dont le code est écrit.",
+        "*Check my code* lit désormais votre projet d'après ce que votre code utilise : les shaders à vos propres noms, les en-têtes d'autres noms et le code réparti sur plusieurs fichiers (renderer.cpp) sont lus et vérifiés, pas seulement les noms de fichiers du cours."
       ],
       "es": [
         "Por dentro: el inicio, la ventana y el guardado de tu progreso usan ahora el mismo código que Codestead Linux (nada cambia en el uso de la aplicación).",
-        "«Revisar mi código» acepta más soluciones correctas: una tarea resuelta de otra forma que la solución del curso – otros nombres de variables y funciones, números escritos de otra manera (0.2 o 0.2f), código en una función propia o una llamada equivalente – ya no se marca como incorrecta. Siempre que puede, la comprobación mira ahora lo que tu programa dibuja y hace en lugar de cómo está escrito el código."
+        "«Revisar mi código» acepta más soluciones correctas: una tarea resuelta de otra forma que la solución del curso – otros nombres de variables y funciones, números escritos de otra manera (0.2 o 0.2f), código en una función propia o una llamada equivalente – ya no se marca como incorrecta. Siempre que puede, la comprobación mira ahora lo que tu programa dibuja y hace en lugar de cómo está escrito el código.",
+        "*Check my code* ahora lee tu proyecto según lo que usa tu código: los shaders con nombres propios, las cabeceras con otros nombres y el código repartido en más archivos (renderer.cpp) se leen y se comprueban, no solo los nombres de archivo del curso."
       ],
       "zh": [
         "底层改进：应用的启动、窗口和进度保存现在与 Codestead Linux 使用相同的代码（使用方式没有任何变化）。",
-        "“检查我的代码”现在接受更多正确的解法：用与课程自带解法不同的方式完成的任务——变量和函数用了别的名字、数字写法不同（0.2 或 0.2f）、代码放在你自己的函数里，或使用了等效的调用——不会再被判为错误。只要可行，检查现在会看你的程序画了什么、做了什么，而不是代码是怎么写的。"
+        "“检查我的代码”现在接受更多正确的解法：用与课程自带解法不同的方式完成的任务——变量和函数用了别的名字、数字写法不同（0.2 或 0.2f）、代码放在你自己的函数里，或使用了等效的调用——不会再被判为错误。只要可行，检查现在会看你的程序画了什么、做了什么，而不是代码是怎么写的。",
+        "*Check my code* 现在按你的代码实际使用的内容读取项目：自己命名的着色器、其他名称的头文件以及拆分到多个文件中的代码（renderer.cpp）都会被读取和检查，而不再只认课程的文件名。"
       ],
       "ja": [
         "内部の改善：アプリの起動、ウィンドウ、進み具合の保存が Codestead Linux と同じコードを使うようになりました（使い方は何も変わりません）。",
-        "「コードを確認」がより多くの正しい解き方を受け入れるようになりました：コースの解答とは別の方法で解いた課題（変数や関数の名前が違う、数値の書き方が違う（0.2 と 0.2f）、自分の関数にまとめたコード、同等の呼び出し）が誤りと判定されなくなりました。可能な場合、チェックはコードの書き方ではなく、プログラムが何を描き何をするかを見るようになりました。"
+        "「コードを確認」がより多くの正しい解き方を受け入れるようになりました：コースの解答とは別の方法で解いた課題（変数や関数の名前が違う、数値の書き方が違う（0.2 と 0.2f）、自分の関数にまとめたコード、同等の呼び出し）が誤りと判定されなくなりました。可能な場合、チェックはコードの書き方ではなく、プログラムが何を描き何をするかを見るようになりました。",
+        "*Check my code* は、コードが実際に使うものからプロジェクトを読むようになりました。独自の名前のシェーダー、別の名前のヘッダー、複数のファイルに分けたコード（renderer.cpp）も読み込んでチェックします。コースのファイル名だけではありません。"
       ]
     }
   },
