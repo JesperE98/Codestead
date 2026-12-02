@@ -23,7 +23,7 @@ import { TraySupport } from "../src/core/TraySupport.js";
 import type { CatalogLoad, HubStartInfo, Outcome, SyncChoice, TrayMenu } from "../src/HubApi.js";
 import { HubInfo } from "../src/HubInfo.js";
 import { HubOptions } from "../src/HubOptions.js";
-import { Ipc } from "../src/ipc.js";
+import { type Args, emit, type HubEvents, serveIpc } from "../src/ipc.js";
 import { FileStorage } from "@codestead/ui/file-storage";
 import { HubTray } from "./HubTray.js";
 
@@ -115,8 +115,9 @@ let nativeInstall: NativeInstall | null = null;
 
 const icon = nativeImage.createFromDataURL(iconData);
 
-function send(channel: string, ...values: unknown[]): void {
-  if (window && !window.isDestroyed()) window.webContents.send(channel, ...values);
+/** An event of the IPC contract (src/ipc.ts) to the window, if it is there. */
+function send<K extends keyof HubEvents>(name: K, ...args: Args<HubEvents[K]>): void {
+  if (window && !window.isDestroyed()) emit(window.webContents, name, ...args);
 }
 
 function createWindow(): void {
@@ -161,7 +162,7 @@ function createWindow(): void {
   window.on("close", (e) => {
     if (quitting || options.smokeTest || !closeToTray) return;
     e.preventDefault();
-    send(Ipc.hideRequested);
+    send("hideRequested");
   });
   // The hub can live in the tray with its window hidden, so it ends when the window really closes.
   window.on("closed", () => {
@@ -199,7 +200,7 @@ function showFromBackground(): void {
   if (window.isMinimized()) window.restore();
   window.focus();
   if (tray !== null) tray.visible = false;
-  send(Ipc.shown);
+  send("shown");
 }
 
 function quit(): void {
@@ -292,26 +293,26 @@ function registerIpc(): void {
     autostartSupported: Autostart.supported(),
     sync: hubSync !== null,
   };
-  ipcMain.handle(Ipc.info, () => info);
+  // The IPC contract (src/ipc.ts), for the hub's own window only.
+  const ipc = serveIpc(ipcMain, (sender) => window !== null && sender === window.webContents);
+  ipc.handle("info", () => info);
 
   // Storage: the hub's own and each tool's data folder (ids and names are checked: they become paths).
   const storageFor = (toolId: unknown, name: unknown) => {
     if (typeof toolId !== "string" || !isSafeId(toolId) || typeof name !== "string" || !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(name)) return null;
     return FileStorage.forTool(toolId);
   };
-  ipcMain.on(Ipc.storageLoad, (e, toolId: unknown, name: string) => {
-    e.returnValue = storageFor(toolId, name)?.loadText(name) ?? null;
-  });
-  ipcMain.on(Ipc.storageSave, (e, toolId: unknown, name: string, json: unknown) => {
+  ipc.handleSync("storageLoad", (toolId, name) => storageFor(toolId, name)?.loadText(name) ?? null);
+  ipc.handleSync("storageSave", (toolId, name, json: unknown) => {
     if (typeof json === "string") storageFor(toolId, name)?.saveText(name, json);
-    e.returnValue = null;
+    return null;
   });
-  ipcMain.on(Ipc.storageRemove, (e, toolId: unknown, name: string) => {
+  ipc.handleSync("storageRemove", (toolId, name) => {
     storageFor(toolId, name)?.remove(name);
-    e.returnValue = null;
+    return null;
   });
 
-  ipcMain.handle(Ipc.loadCatalog, async (): Promise<CatalogLoad> => {
+  ipc.handle("loadCatalog", async (): Promise<CatalogLoad> => {
     try {
       const r = await catalogClient.load();
       catalog = r.catalog;
@@ -320,8 +321,8 @@ function registerIpc(): void {
       return { error: messageOf(e) };
     }
   });
-  ipcMain.handle(Ipc.installedTools, () => store.all());
-  ipcMain.handle(Ipc.install, (e, call: number, toolId: string) =>
+  ipc.handle("installedTools", () => store.all());
+  ipc.handle("install", (sender, call, toolId) =>
     outcome(async () => {
       const tool = catalog?.find(toolId) ?? null;
       if (tool === null) throw new Error(`${toolId} is not in the catalog.`);
@@ -329,14 +330,14 @@ function registerIpc(): void {
       if (asset === null) throw new Error(`${toolId} has no package for ${rid}.`);
       return await toolWork.run(toolId, () =>
         store.install(tool, asset, http, (fraction) => {
-          if (!e.sender.isDestroyed()) e.sender.send(Ipc.progress, call, fraction);
+          emit(sender, "progress", call, fraction);
         }),
       );
     }),
   );
-  ipcMain.handle(Ipc.rollBack, (_e, toolId: string) => toolWork.run(toolId, () => store.rollBack(toolId)));
-  ipcMain.handle(Ipc.uninstall, (_e, toolId: string) => outcome(async () => (await toolWork.run(toolId, () => store.uninstall(toolId)), null)));
-  ipcMain.handle(Ipc.launch, (e, call: number, toolId: string) =>
+  ipc.handle("rollBack", (_sender, toolId) => toolWork.run(toolId, () => store.rollBack(toolId)));
+  ipc.handle("uninstall", (_sender, toolId) => outcome(async () => (await toolWork.run(toolId, () => store.uninstall(toolId)), null)));
+  ipc.handle("launch", (sender, call, toolId) =>
     outcome(async () => {
       // Counted as running from now on, so that no sync writes the tool's files while it starts – but for its own
       // sync just before (not for long: a slow network must not stop the tool).
@@ -361,12 +362,12 @@ function registerIpc(): void {
       child.once("exit", () => {
         running.delete(call);
         ended();
-        if (!e.sender.isDestroyed()) e.sender.send(Ipc.exited, call);
+        emit(sender, "exited", call);
       });
       return null;
     }),
   );
-  ipcMain.handle(Ipc.smokeLaunch, (_e, toolId: string) =>
+  ipc.handle("smokeLaunch", (_sender, toolId) =>
     outcome(async () => {
       const child = await toolWork.run(toolId, () => store.launch(toolId, ["--smoke-test"], true));
       let output = "";
@@ -386,16 +387,16 @@ function registerIpc(): void {
     }),
   );
 
-  ipcMain.handle(Ipc.hideToBackground, (_e, menu: TrayMenu) => hideToBackground(menu));
-  ipcMain.handle(Ipc.showFromBackground, () => showFromBackground());
-  ipcMain.on(Ipc.setCloseToTray, (_e, value: boolean) => {
+  ipc.handle("hideToBackground", (_sender, menu) => hideToBackground(menu));
+  ipc.handle("showFromBackground", () => showFromBackground());
+  ipc.on("setCloseToTray", (value) => {
     closeToTray = value === true;
   });
-  ipcMain.on(Ipc.setTrayToolTip, (_e, text: string) => {
+  ipc.on("setTrayToolTip", (text) => {
     if (tray !== null) tray.toolTip = String(text);
   });
-  ipcMain.handle(Ipc.startsWithComputer, () => autostart.isEnabled);
-  ipcMain.handle(Ipc.setStartsWithComputer, (_e, value: boolean) => {
+  ipc.handle("startsWithComputer", () => autostart.isEnabled);
+  ipc.handle("setStartsWithComputer", (_sender, value) => {
     if (value) {
       // An AppImage is started by its own file; an unpacked build needs its app folder; a packaged hub on Linux by its
       // launcher script next to Electron (<exe> for <exe>.bin, packaging/ts/launcher.sh), which decides about the sandbox.
@@ -405,19 +406,19 @@ function registerIpc(): void {
   });
 
   // Chromium's sandbox for the tools where AppArmor restricts user namespaces (core/SandboxProfile.ts).
-  ipcMain.handle(Ipc.sandboxStatus, () => sandboxStatus(processSandboxEnvironment(), store.root));
-  ipcMain.handle(Ipc.enableSandbox, () =>
+  ipc.handle("sandboxStatus", () => sandboxStatus(processSandboxEnvironment(), store.root));
+  ipc.handle("enableSandbox", () =>
     outcome(() => enableSandbox(store.root, { makeFolder: (path) => mkdirSync(path, { recursive: true }) })),
   );
 
   // Syncing the tools' files (core/HubSync.ts).
   const syncOff = { state: "off", folder: null, lastSynced: null, notice: false } as const;
-  ipcMain.handle(Ipc.syncStatus, () => hubSync?.status ?? syncOff);
-  ipcMain.handle(Ipc.syncNow, async () => {
+  ipc.handle("syncStatus", () => hubSync?.status ?? syncOff);
+  ipc.handle("syncNow", async () => {
     await hubSync?.sync().catch(() => {});
     return hubSync?.status ?? syncOff;
   });
-  ipcMain.handle(Ipc.syncChooseFolder, async (): Promise<SyncChoice> => {
+  ipc.handle("syncChooseFolder", async (): Promise<SyncChoice> => {
     if (hubSync === null || window === null) return "cancelled";
     const r = await dialog.showOpenDialog(window, { properties: ["openDirectory", "createDirectory"], defaultPath: syncFolder ?? undefined });
     const folder = r.canceled ? null : (r.filePaths[0] ?? null);
@@ -426,25 +427,25 @@ function registerIpc(): void {
     setSyncFolder(folder);
     return "chosen";
   });
-  ipcMain.handle(Ipc.syncStop, () => {
+  ipc.handle("syncStop", () => {
     if (syncFolder !== null) setSyncFolder(null);
   });
-  ipcMain.on(Ipc.syncNoticeShown, () => hubSync?.noticeShown());
+  ipc.on("syncNoticeShown", () => hubSync?.noticeShown());
 
-  ipcMain.handle(Ipc.openExternal, (_e, url: string) => openExternal(url));
-  ipcMain.handle(Ipc.pickFile, async () => {
+  ipc.handle("openExternal", (_sender, url) => openExternal(url));
+  ipc.handle("pickFile", async () => {
     const r = window ? await dialog.showOpenDialog(window, { properties: ["openFile"] }) : null;
     return r && !r.canceled ? (r.filePaths[0] ?? null) : null;
   });
-  ipcMain.handle(Ipc.pickFolder, async () => {
+  ipc.handle("pickFolder", async () => {
     const r = window ? await dialog.showOpenDialog(window, { properties: ["openDirectory"] }) : null;
     return r && !r.canceled ? (r.filePaths[0] ?? null) : null;
   });
   // The hub's own updates (C#: MainWindow's SelfUpdate): installed with Setup.exe or as an AppImage (Velopack), or as a
   // native package (the package manager); it starts again without arguments.
   serveSelfUpdate(ipcMain, () => selfUpdate([], false));
-  ipcMain.on(Ipc.smokeTestDone, (_e, ok: boolean, text: string) => smokeTestDone(ok === true, String(text)));
-  ipcMain.on(Ipc.quit, () => quit());
+  ipc.on("smokeTestDone", (ok, text) => smokeTestDone(ok === true, String(text)));
+  ipc.on("quit", () => quit());
 }
 
 async function main(): Promise<void> {
@@ -478,7 +479,7 @@ async function main(): Promise<void> {
     tray = new HubTray(icon, HubInfo.name);
     tray.onShowRequested = showFromBackground;
     tray.onQuitRequested = quit;
-    tray.onOpenRequested = (id) => send(Ipc.openRequested, id);
+    tray.onOpenRequested = (id) => send("openRequested", id);
   }
   nativeInstall = await native;
   if (!options.smokeTest) {
@@ -495,7 +496,7 @@ async function main(): Promise<void> {
       unreachable: (e) => e instanceof SyncFolderMissing,
       running: (tool) => runningTools.has(tool),
     });
-    hubSync.onStatus((status) => send(Ipc.syncStatusChanged, status));
+    hubSync.onStatus((status) => send("syncStatusChanged", status));
   }
   registerIpc();
   createWindow();
