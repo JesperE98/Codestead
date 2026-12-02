@@ -142,11 +142,11 @@ export function guestArticles2(): ChapterChecks {
     }],
     ["tessellation", {
         // The highest tessellation level printed; the CPU terrain as before.
-        "opengl-4-1": c => greyTerrain(c) && c.printed("Max available tess level: 64") && c.has("GLFW_CONTEXT_VERSION_MAJOR , 4 \\)") && c.has("GLFW_CONTEXT_VERSION_MINOR , 1 \\)"),
+        "opengl-4-1": c => greyTerrain(c) && c.printed("Max available tess level: 64") && c.has("GLFW_CONTEXT_VERSION_MAJOR , 4 \\)") && c.has("GLFW_CONTEXT_VERSION_MINOR , [1-6] \\)"),
         "tessellation-feature": c => greyTerrain(c) && c.printed("Max available tess level: 64") && c.has("tessellationShader = VK_TRUE"),
         "max-tess-level": c => greyTerrain(c) && c.printed("Max available tess level: 64"),
         // The height map as a texture; the CPU terrain gone: only the clear colour.
-        "height-texture": c => onlyClear(c) && (c.api === Apis.OpenGL ? c.has("glTexImage2D \\([^;]*\\bGL_R8\\b") : c.api === Apis.Vulkan ? c.has("\\bheightMapImage\\b") && c.has("VK_FORMAT_R8_UNORM") : c.has("\\bm_heightMap\\b") && c.has("DXGI_FORMAT_R8_UNORM")),
+        "height-texture": c => onlyClear(c) && (c.api === Apis.OpenGL ? c.has("glTexImage2D \\([^;]*\\bGL_R8\\b") : c.api === Apis.Vulkan ? c.has("VK_FORMAT_R8_UNORM") && c.has("VK_IMAGE_USAGE_SAMPLED_BIT") : c.has("DXGI_FORMAT_R8_UNORM") && c.has("CreateShaderResourceView \\(")),
         // The 20 × 20 patches of 4 control points; still nothing drawn. (As in the height map chapter: Vulkan and
         // Direct3D 12 programs that draw nothing are not run, so there the grid is found in the code.)
         "patch-grid": c => onlyClear(c) && c.has("\\bNUM_PATCH_PTS = 4\\b") && c.has("\\brez = 20\\b")
@@ -164,7 +164,7 @@ export function guestArticles2(): ChapterChecks {
     ["compute-shaders", {
         // The limits printed (llvmpipe's / lavapipe's numbers, Direct3D 12's constants): no visible change.
         "limits": c => darkBlue(c) && limits(c),
-        "image-unit": c => darkBlue(c) && limits(c) && (c.api === Apis.D3D12 ? c.has("D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS") && c.has("CreateUnorderedAccessView \\(") : c.has("glBindImageTexture \\( 0 , texture , 0 , GL_FALSE , 0 , GL_READ_WRITE , GL_RGBA32F \\)")),
+        "image-unit": c => darkBlue(c) && limits(c) && (c.api === Apis.D3D12 ? c.has("D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS") && c.has("CreateUnorderedAccessView \\(") : c.has("glBindImageTexture \\( 0 , @ , 0 , GL_FALSE , 0 , GL_(?:READ_WRITE|WRITE_ONLY) , GL_RGBA32F \\)")),
         "storage-image": c => darkBlue(c) && limits(c) && c.has("VK_DESCRIPTOR_TYPE_STORAGE_IMAGE") && c.has("VK_IMAGE_USAGE_STORAGE_BIT") && c.has("\\bcreateComputeDescriptorSet \\( \\)"),
         // The gradient: red across, green up.
         "compute-shader": c => c.drew && at(c, 0, 0, p => rg(p, 0, 1)) && at(c, 100, 300, p => rg(p, 0.13, 0.5)) && at(c, 400, 300, p => rg(p, 0.5, 0.5))

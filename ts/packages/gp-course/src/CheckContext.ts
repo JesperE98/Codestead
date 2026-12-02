@@ -158,6 +158,33 @@ export class CheckContext {
     return matchCount(this.cpp, spaces(pattern));
   }
 
+  /** The body of a function of the program by name (the first definition), or null. */
+  functionBody(name: string): string | null {
+    const cpp = this.cpp;
+    const def = regex(`(?<![\\w.>])${name}\\s*\\([^;{}]*\\)\\s*(?:const\\s*)?(?:noexcept\\s*)?\\{`, true);
+    def.lastIndex = 0;
+    const m = def.exec(cpp);
+    return m === null ? null : block(cpp, m.index + m[0].length - 1);
+  }
+
+  /**
+   * A regular expression found in the code a loop runs each time round – the loop's body or the body of a function it
+   * calls – for the loop whose head a pattern finds (the render loop: "while \\( ! glfwWindowShouldClose"). Where the
+   * learner puts the work of a frame (in the loop, or in a function of any name it calls) does not matter.
+   */
+  inLoop(head: string, p: string): boolean {
+    const cpp = this.cpp;
+    const m = regex(spaces(head) + "[^{]*\\{").exec(cpp);
+    if (m === null) return false;
+    const body = block(cpp, m.index + m[0].length - 1);
+    if (isMatch(body, spaces(p))) return true;
+    for (const call of body.matchAll(/(?<![\w.>])([A-Za-z_]\w*)\s*\(/g)) {
+      const f = this.functionBody(call[1]!);
+      if (f !== null && isMatch(f, spaces(p))) return true;
+    }
+    return false;
+  }
+
   /** The lines the program printed (std::cout, std::cerr, OutputDebugStringA, the simulated driver's). */
   get output(): readonly string[] {
     return this.scene?.log ?? [];
@@ -316,9 +343,51 @@ export class CheckContext {
   }
 }
 
-/** Spaces in a pattern match any whitespace. */
-function spaces(pattern: string): string {
-  return pattern.replaceAll(" ", "\\s*");
+/**
+ * One argument of a call in a pattern, written `@`: any expression without a comma outside parentheses (a variable of
+ * any name, `wnd`, `hardwareAdapter.Get()`, `&info`). The checks use it where the course's solution has a name the
+ * learner chooses, so the check looks at the call and its fixed arguments, not at what the learner called things.
+ */
+export const ARG = "(?:[^,(){};]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))+";
+
+/**
+ * A decimal number written in a pattern (`0\.2f`, `1\.0f?`, `0\.005`, or with the dot unescaped: `0.2f`): its integer
+ * part, fraction and suffix.
+ */
+const PATTERN_NUMBER = /(?<![\w\\.])(\d+)\\?\.(\d+)(?:f\?|f|F)?(?![\d])/g;
+
+/**
+ * A number of a pattern as every C++, GLSL and HLSL spelling of the same value: 0.2f, 0.2, .2f, 0.20 and 0.2F all
+ * match `0\.2f`, and 1, 1.0 and 1.f match `1\.0f`. (The course writes its numbers one way; a learner's code is no
+ * less right for writing them another.)
+ */
+function anySpelling(_: string, whole: string, fraction: string): string {
+  const int = whole.replace(/^0+(?=\d)/, "");
+  const frac = fraction.replace(/0+$/, "");
+  let body: string;
+  if (frac === "") body = int === "0" ? "(?:0+(?:\\.0*)?|\\.0+)" : `0*${int}(?:\\.0*)?`;
+  else body = `${int === "0" ? "0*" : `0*${int}`}\\.${frac}0*`;
+  return `(?<![\\w.])${body}[fF]?(?![\\w.])`;
+}
+
+/**
+ * A check's pattern as a regular expression for the normalised code: spaces match any whitespace, `@` matches one
+ * argument ({@link ARG}), and a decimal number matches any spelling of its value.
+ */
+export function pattern(p: string): string {
+  return p.replace(PATTERN_NUMBER, anySpelling).replaceAll(" ", "\\s*").replaceAll("@", ARG);
+}
+
+const spaces = pattern;
+
+/** The text between a `{` at an index and its matching `}` (the rest of the text when it is not closed). */
+function block(code: string, open: number): string {
+  let depth = 0;
+  for (let i = open; i < code.length; i++) {
+    if (code[i] === "{") depth++;
+    else if (code[i] === "}" && --depth === 0) return code.slice(open + 1, i);
+  }
+  return code.slice(open + 1);
 }
 
 /**

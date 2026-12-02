@@ -92,8 +92,8 @@ export function exercisesGettingStarted(): Record<string, Checks> {
             ? c.has("width = 1024 ;") && c.has("height = 576 ;")
             : c.scene!.width === 1024 && c.scene!.height === 576),
         "ex-quit-key": perApi({
-            opengl: c => c.shows && c.has("glfwGetKey \\( window , GLFW_KEY_Q \\) == GLFW_PRESS"),
-            vulkan: c => c.shows && c.has("glfwGetKey \\( window , GLFW_KEY_ESCAPE \\) == GLFW_PRESS") && c.has("glfwSetWindowShouldClose \\( window ,"),
+            opengl: c => c.shows && c.has("glfwGetKey \\( @ , GLFW_KEY_Q \\) == GLFW_PRESS"),
+            vulkan: c => c.shows && c.has("glfwGetKey \\( @ , GLFW_KEY_ESCAPE \\) == GLFW_PRESS") && c.has("glfwSetWindowShouldClose \\( @ ,"),
             d3d12: c => c.shows && c.has("wParam == (?:'Q'|0x51)")}),
     },
     "shaders": {
@@ -145,7 +145,7 @@ export function exercisesGettingStarted(): Record<string, Checks> {
         "ex-side-view": c => c.drawnAt(0.5, 0.5) && c.drawnAt(0.2, 0.5) && c.isClear(0.85, 0.45) && c.isClear(0.75, 0.25),
         "ex-sprint": c => c.shows && (c.api === Apis.D3D12
             ? c.has("keys \\[ VK_[LR]?SHIFT \\]")
-            : c.has("glfwGetKey \\( window , GLFW_KEY_(?:LEFT|RIGHT)_SHIFT \\)")),
+            : c.has("glfwGetKey \\( @ , GLFW_KEY_(?:LEFT|RIGHT)_SHIFT \\)")),
         "ex-invert-mouse": c => c.shows && (c.has("yoffset = ypos - lastY") || c.has("pitch -= yoffset")),
         "ex-ground": c => c.shows && (c.api === Apis.D3D12
             ? c.has("cameraPos = XMVectorSetY \\( cameraPos , 0(?:\\.0*)?f? \\)")
