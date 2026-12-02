@@ -4,24 +4,31 @@
     "date": "2026-12-02",
     "changes": {
       "en": [
+        "**Check my code** now reads your project by what your code uses: shaders with names of your own, headers of other names and code split into more files (renderer.cpp) are read and checked, not only the course's file names.",
         "Under the hood: starting the app, its window and saving your progress now use the same code as Codestead Linux (nothing changes in how the app works)."
       ],
       "sv": [
+        "**Kontrollera min kod** läser nu ditt projekt efter vad koden använder: shaders med egna namn, headers med andra namn och kod uppdelad i fler filer (renderer.cpp) läses och kontrolleras, inte bara kursens filnamn.",
         "Under huven: appens start, fönster och sparandet av dina framsteg använder nu samma kod som Codestead Linux (inget ändras i hur appen fungerar)."
       ],
       "de": [
+        "*Check my code* liest dein Projekt jetzt danach, was dein Code verwendet: Shader mit eigenen Namen, Header mit anderen Namen und auf mehrere Dateien verteilter Code (renderer.cpp) werden gelesen und geprüft, nicht nur die Dateinamen des Kurses.",
         "Unter der Haube: Start, Fenster und das Speichern deines Fortschritts nutzen jetzt denselben Code wie Codestead Linux (an der Bedienung ändert sich nichts)."
       ],
       "fr": [
+        "*Check my code* lit désormais votre projet d'après ce que votre code utilise : les shaders à vos propres noms, les en-têtes d'autres noms et le code réparti sur plusieurs fichiers (renderer.cpp) sont lus et vérifiés, pas seulement les noms de fichiers du cours.",
         "Sous le capot : le démarrage, la fenêtre et l'enregistrement de votre progression utilisent désormais le même code que Codestead Linux (rien ne change dans l'utilisation)."
       ],
       "es": [
+        "*Check my code* ahora lee tu proyecto según lo que usa tu código: los shaders con nombres propios, las cabeceras con otros nombres y el código repartido en más archivos (renderer.cpp) se leen y se comprueban, no solo los nombres de archivo del curso.",
         "Por dentro: el inicio, la ventana y el guardado de tu progreso usan ahora el mismo código que Codestead Linux (nada cambia en el uso de la aplicación)."
       ],
       "zh": [
+        "*Check my code* 现在按你的代码实际使用的内容读取项目：自己命名的着色器、其他名称的头文件以及拆分到多个文件中的代码（renderer.cpp）都会被读取和检查，而不再只认课程的文件名。",
         "底层改进：应用的启动、窗口和进度保存现在与 Codestead Linux 使用相同的代码（使用方式没有任何变化）。"
       ],
       "ja": [
+        "*Check my code* は、コードが実際に使うものからプロジェクトを読むようになりました。独自の名前のシェーダー、別の名前のヘッダー、複数のファイルに分けたコード（renderer.cpp）も読み込んでチェックします。コースのファイル名だけではありません。",
         "内部の改善：アプリの起動、ウィンドウ、進み具合の保存が Codestead Linux と同じコードを使うようになりました（使い方は何も変わりません）。"
       ]
     }
