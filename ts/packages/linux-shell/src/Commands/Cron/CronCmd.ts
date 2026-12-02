@@ -181,7 +181,8 @@ export function daemonRuns(sh: Shell): boolean {
 /** When the jobs were last checked, per computer (not saved: a closed app is a computer that is off). */
 const lastCheck = new WeakMap<Shell, { value: number }>();
 
-let running = false;
+/** The computers whose cron jobs are running now (a job that runs a command line must not start them again). */
+const running = new WeakSet<Shell>();
 
 /** All jobs on the computer: the users' crontabs, /etc/crontab and /etc/cron.d/*. */
 export function allJobs(sh: Shell): Job[] {
@@ -201,7 +202,7 @@ export function allJobs(sh: Shell): Job[] {
  * line the student runs.
  */
 export function tick(sh: Shell): void {
-  if (running) return;
+  if (running.has(sh)) return;
   const now = Js.now();
   let box = lastCheck.get(sh);
   if (!box) lastCheck.set(sh, (box = { value: now }));
@@ -220,14 +221,14 @@ export function tick(sh: Shell): void {
     throw e;
   }
   if (jobs.length === 0) return;
-  running = true;
+  running.add(sh);
   try {
     for (let m = firstMinute; m <= lastMinute; m++) {
       const t = Js.localDate(m * 60_000);
       for (const job of jobs.filter((j) => due(j, t))) runJob(sh, job, m * 60_000);
     }
   } finally {
-    running = false;
+    running.delete(sh);
   }
 }
 

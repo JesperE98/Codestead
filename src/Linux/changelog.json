@@ -4,24 +4,31 @@
     "date": "2026-12-02",
     "changes": {
       "en": [
+        "When a command asks a question in the middle of a line, the rest of the line now runs after you answer: in `sudo dnf install tree && tree`, tree starts once the package is installed, and in `sudo apt remove tree | grep Removing` grep gets all of apt's output.",
         "Under the hood: starting the app, its window and saving your progress now use the same code as Codestead GP (nothing changes in how the app works)."
       ],
       "sv": [
+        "När ett kommando ställer en fråga mitt på en rad körs resten av raden nu efter att du har svarat: i `sudo dnf install tree && tree` startar tree när paketet är installerat, och i `sudo apt remove tree | grep Removing` får grep allt som apt skriver.",
         "Under huven: appens start, fönster och sparandet av dina framsteg använder nu samma kod som Codestead GP (inget ändras i hur appen fungerar)."
       ],
       "de": [
+        "Wenn ein Befehl mitten in einer Zeile eine Frage stellt, läuft der Rest der Zeile jetzt nach deiner Antwort: Bei `sudo dnf install tree && tree` startet tree, sobald das Paket installiert ist, und bei `sudo apt remove tree | grep Removing` bekommt grep die ganze Ausgabe von apt.",
         "Unter der Haube: Start, Fenster und das Speichern deines Fortschritts nutzen jetzt denselben Code wie Codestead GP (an der Bedienung ändert sich nichts)."
       ],
       "fr": [
+        "Quand une commande pose une question au milieu d'une ligne, la suite de la ligne s'exécute désormais après votre réponse : dans `sudo dnf install tree && tree`, tree démarre une fois le paquet installé, et dans `sudo apt remove tree | grep Removing`, grep reçoit toute la sortie d'apt.",
         "Sous le capot : le démarrage, la fenêtre et l'enregistrement de votre progression utilisent désormais le même code que Codestead GP (rien ne change dans l'utilisation)."
       ],
       "es": [
+        "Cuando un comando hace una pregunta en mitad de una línea, el resto de la línea se ejecuta ahora después de que respondas: en `sudo dnf install tree && tree`, tree se inicia cuando el paquete está instalado, y en `sudo apt remove tree | grep Removing` grep recibe toda la salida de apt.",
         "Por dentro: el inicio, la ventana y el guardado de tu progreso usan ahora el mismo código que Codestead GP (nada cambia en el uso de la aplicación)."
       ],
       "zh": [
+        "当某个命令在一行中途提出问题时，该行的其余部分现在会在你回答之后运行：在 `sudo dnf install tree && tree` 中，软件包安装完成后 tree 才会启动；在 `sudo apt remove tree | grep Removing` 中，grep 会收到 apt 的全部输出。",
         "底层改进：应用的启动、窗口和进度保存现在与 Codestead GP 使用相同的代码（使用方式没有任何变化）。"
       ],
       "ja": [
+        "行の途中でコマンドが質問をしたとき、行の残りは回答のあとに実行されるようになりました。`sudo dnf install tree && tree` ではパッケージのインストール後に tree が起動し、`sudo apt remove tree | grep Removing` では grep が apt の出力をすべて受け取ります。",
         "内部の改善：アプリの起動、ウィンドウ、進み具合の保存が Codestead GP と同じコードを使うようになりました（使い方は何も変わりません）。"
       ]
     }
