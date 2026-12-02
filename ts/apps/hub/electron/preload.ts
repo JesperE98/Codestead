@@ -2,73 +2,75 @@ import { selfUpdateBridge } from "@codestead/ui/electron-bridge";
 import { contextBridge, ipcRenderer } from "electron";
 import type { Storage } from "@codestead/ui";
 import type { HubApi } from "../src/HubApi.js";
-import { Ipc } from "../src/ipc.js";
+import { windowIpc } from "../src/ipc.js";
 
-// The window's small API over IPC (window.codestead). The window is sandboxed: everything that needs the file system,
-// the network or processes is done by the main process.
+// The window's small API over IPC (window.codestead), through the typed contract (src/ipc.ts). The window is sandboxed:
+// everything that needs the file system, the network or processes is done by the main process.
+
+const ipc = windowIpc(ipcRenderer);
 
 const storage = (toolId: string): Storage => ({
-  loadText: (name) => ipcRenderer.sendSync(Ipc.storageLoad, toolId, name) as string | null,
-  saveText: (name, json) => void ipcRenderer.sendSync(Ipc.storageSave, toolId, name, json),
-  remove: (name) => void ipcRenderer.sendSync(Ipc.storageRemove, toolId, name),
+  loadText: (name) => ipc.callSync("storageLoad", toolId, name),
+  saveText: (name, json) => void ipc.callSync("storageSave", toolId, name, json),
+  remove: (name) => void ipc.callSync("storageRemove", toolId, name),
 });
 
 let nextCall = 1;
 const progressListeners = new Map<number, (fraction: number) => void>();
 const exitListeners = new Map<number, () => void>();
-ipcRenderer.on(Ipc.progress, (_e, call: number, fraction: number) => progressListeners.get(call)?.(fraction));
-ipcRenderer.on(Ipc.exited, (_e, call: number) => {
+ipc.on("progress", (call, fraction) => progressListeners.get(call)?.(fraction));
+ipc.on("exited", (call) => {
   exitListeners.get(call)?.();
   exitListeners.delete(call);
 });
 
 const api: HubApi = {
-  info: () => ipcRenderer.invoke(Ipc.info),
+  info: () => ipc.call("info"),
   storage,
-  loadCatalog: () => ipcRenderer.invoke(Ipc.loadCatalog),
-  installedTools: () => ipcRenderer.invoke(Ipc.installedTools),
+  loadCatalog: () => ipc.call("loadCatalog"),
+  installedTools: () => ipc.call("installedTools"),
   async install(toolId, progress) {
     const call = nextCall++;
     progressListeners.set(call, progress);
     try {
-      return await ipcRenderer.invoke(Ipc.install, call, toolId);
+      return await ipc.call("install", call, toolId);
     } finally {
       progressListeners.delete(call);
     }
   },
-  rollBack: (toolId) => ipcRenderer.invoke(Ipc.rollBack, toolId),
-  uninstall: (toolId) => ipcRenderer.invoke(Ipc.uninstall, toolId),
+  rollBack: (toolId) => ipc.call("rollBack", toolId),
+  uninstall: (toolId) => ipc.call("uninstall", toolId),
   async launch(toolId, onExit) {
     const call = nextCall++;
     exitListeners.set(call, onExit);
-    const result = await ipcRenderer.invoke(Ipc.launch, call, toolId);
+    const result = await ipc.call("launch", call, toolId);
     if ("error" in result) exitListeners.delete(call);
     return result;
   },
-  smokeLaunch: (toolId) => ipcRenderer.invoke(Ipc.smokeLaunch, toolId),
-  hideToBackground: (menu) => ipcRenderer.invoke(Ipc.hideToBackground, menu),
-  showFromBackground: () => ipcRenderer.invoke(Ipc.showFromBackground),
-  onShown: (listener) => void ipcRenderer.on(Ipc.shown, () => listener()),
-  onOpenRequested: (listener) => void ipcRenderer.on(Ipc.openRequested, (_e, id: string) => listener(id)),
-  onHideRequested: (listener) => void ipcRenderer.on(Ipc.hideRequested, () => listener()),
-  setCloseToTray: (value) => ipcRenderer.send(Ipc.setCloseToTray, value),
-  setTrayToolTip: (text) => ipcRenderer.send(Ipc.setTrayToolTip, text),
-  startsWithComputer: () => ipcRenderer.invoke(Ipc.startsWithComputer),
-  setStartsWithComputer: (value) => ipcRenderer.invoke(Ipc.setStartsWithComputer, value),
-  sandboxStatus: () => ipcRenderer.invoke(Ipc.sandboxStatus),
-  enableSandbox: () => ipcRenderer.invoke(Ipc.enableSandbox),
-  syncStatus: () => ipcRenderer.invoke(Ipc.syncStatus),
-  onSyncStatus: (listener) => void ipcRenderer.on(Ipc.syncStatusChanged, (_e, status) => listener(status)),
-  syncNow: () => ipcRenderer.invoke(Ipc.syncNow),
-  syncNoticeShown: () => ipcRenderer.send(Ipc.syncNoticeShown),
-  syncChooseFolder: () => ipcRenderer.invoke(Ipc.syncChooseFolder),
-  syncStop: () => ipcRenderer.invoke(Ipc.syncStop),
+  smokeLaunch: (toolId) => ipc.call("smokeLaunch", toolId),
+  hideToBackground: (menu) => ipc.call("hideToBackground", menu),
+  showFromBackground: () => ipc.call("showFromBackground"),
+  onShown: (listener) => ipc.on("shown", listener),
+  onOpenRequested: (listener) => ipc.on("openRequested", listener),
+  onHideRequested: (listener) => ipc.on("hideRequested", listener),
+  setCloseToTray: (value) => ipc.send("setCloseToTray", value),
+  setTrayToolTip: (text) => ipc.send("setTrayToolTip", text),
+  startsWithComputer: () => ipc.call("startsWithComputer"),
+  setStartsWithComputer: (value) => ipc.call("setStartsWithComputer", value),
+  sandboxStatus: () => ipc.call("sandboxStatus"),
+  enableSandbox: () => ipc.call("enableSandbox"),
+  syncStatus: () => ipc.call("syncStatus"),
+  onSyncStatus: (listener) => ipc.on("syncStatusChanged", listener),
+  syncNow: () => ipc.call("syncNow"),
+  syncNoticeShown: () => ipc.send("syncNoticeShown"),
+  syncChooseFolder: () => ipc.call("syncChooseFolder"),
+  syncStop: () => ipc.call("syncStop"),
   selfUpdate: selfUpdateBridge(ipcRenderer),
-  openExternal: (url) => ipcRenderer.invoke(Ipc.openExternal, url),
-  pickFile: () => ipcRenderer.invoke(Ipc.pickFile),
-  pickFolder: () => ipcRenderer.invoke(Ipc.pickFolder),
-  smokeTestDone: (ok, text) => ipcRenderer.send(Ipc.smokeTestDone, ok, text),
-  quit: () => ipcRenderer.send(Ipc.quit),
+  openExternal: (url) => ipc.call("openExternal", url),
+  pickFile: () => ipc.call("pickFile"),
+  pickFolder: () => ipc.call("pickFolder"),
+  smokeTestDone: (ok, text) => ipc.send("smokeTestDone", ok, text),
+  quit: () => ipc.send("quit"),
 };
 
 contextBridge.exposeInMainWorld("codestead", api);
