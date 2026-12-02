@@ -348,7 +348,7 @@ export class CheckContext {
  * any name, `wnd`, `hardwareAdapter.Get()`, `&info`). The checks use it where the course's solution has a name the
  * learner chooses, so the check looks at the call and its fixed arguments, not at what the learner called things.
  */
-export const ARG = "(?:[^,(){};]|\\([^()]*\\))+";
+export const ARG = "(?:[^,(){};]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))+";
 
 /**
  * A decimal number written in a pattern (`0\.2f`, `1\.0f?`, `0\.005`, or with the dot unescaped: `0.2f`): its integer
