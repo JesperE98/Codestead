@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { appDir, createWorld, electronPath, ensureDisplay, sandboxArgs, type World } from "./setup.js";
+import { loadPlaywright } from "../../../e2e/support.js";
 
 // End-to-end: choosing a sync folder in the built hub and syncing the tools' files with it (docs/PLAN-SYNK.md) – the
 // hub's real files on disk, and a folder standing in for one that Google Drive or Dropbox keeps in step. Run with
@@ -31,7 +31,7 @@ interface ElectronApp {
   evaluate<A>(fn: (electron: { dialog: { showOpenDialog: unknown } }, arg: A) => void, arg: A): Promise<void>;
   close(): Promise<void>;
 }
-const playwright = createRequire(import.meta.url)("playwright") as { _electron: { launch(o: { executablePath: string; args: string[]; env: Record<string, string> }): Promise<ElectronApp> } };
+const playwright = loadPlaywright<{ _electron: { launch(o: { executablePath: string; args: string[]; env: Record<string, string> }): Promise<ElectronApp> } }>();
 
 const shots = process.env.CODESTEAD_E2E_SHOTS;
 
