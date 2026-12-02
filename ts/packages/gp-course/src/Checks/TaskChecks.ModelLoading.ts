@@ -37,8 +37,8 @@ export function modelLoading(): ChapterChecks {
             ? c.has("m_indexBufferView \\. Format = DXGI_FORMAT_R32_UINT")
             : c.has("offsetof \\( Vertex , Normal \\)") && c.has("glBufferData \\( GL_ELEMENT_ARRAY_BUFFER")),
         "draw-mesh": c => c.built && (c.api === "d3d12"
-            ? c.has("commandList -> DrawIndexedInstanced")
-            : c.has("glDrawElements \\( GL_TRIANGLES , static_cast< ?unsigned int ?> \\( indices \\. size \\( \\) \\)")),
+            ? c.has("DrawIndexedInstanced \\(")
+            : c.has("glDrawElements \\( GL_TRIANGLES , @ , GL_UNSIGNED_INT")),
         // Vulkan
         "vertex": c => c.built && (c.api === "vulkan"
             ? c.has("uint32_t materialIndex ;") && c.has("VK_FORMAT_R32_UINT")
@@ -54,14 +54,14 @@ export function modelLoading(): ChapterChecks {
     ["model", {
         "load-model": c => c.api === "vulkan"
             ? c.drew && c.has("tinyobj::LoadObj \\(")
-            : c.built && c.has("ReadFile \\( path , aiProcess_Triangulate") && c.has("processNode \\( scene -> mRootNode , scene \\)"),
-        "process-node": c => c.built && c.has("processNode \\( node -> mChildren \\[ i \\] , scene \\)"),
-        "process-mesh": c => c.built && c.has("mesh -> mVertices \\[ i \\]") && c.has("face \\. mIndices \\[ j \\]"),
-        "texture-from-file": c => c.built && c.has("unsigned int TextureFromFile \\( const char \\* path , const std::string & directory \\) \\{[^}]*glGenTextures"),
+            : c.built && c.has("ReadFile \\( @ , [^;]*aiProcess_Triangulate") && c.has("\\w+ \\( @ -> mRootNode , @ \\)"),
+        "process-node": c => c.built && c.has("\\w+ \\( @ -> mChildren \\[ @ \\] , @ \\)"),
+        "process-mesh": c => c.built && c.has("-> mVertices \\[ @ \\]") && c.has("mIndices \\[ @ \\]"),
+        "texture-from-file": c => c.built && c.has("TextureFromFile \\([^)]*\\) \\{[^}]*gl(?:Gen|Create)Textures"),
         "material-textures": c => c.api === "vulkan"
             ? c.drew && c.hasInShaders("flat in uint") && poleIsIce(c) && textureUpright(c)
-            : c.built && c.has("loadMaterialTextures \\( material , aiTextureType_DIFFUSE , \"texture_diffuse\" \\)"),
-        "draw-model": c => c.drew && poleIsIce(c) && textureUpright(c) && (c.api === "d3d12" ? c.has("m_model \\. Draw \\(") : c.has("ourModel \\. Draw \\( ourShader \\)")),
+            : c.built && c.has("\\( @ , aiTextureType_DIFFUSE , \"texture_diffuse\" \\)"),
+        "draw-model": c => c.drew && poleIsIce(c) && textureUpright(c) && c.has("(?:\\.|->) Draw \\("),
         // Vulkan
         "textures": c => c.built && c.has("stbi_load \\( PLANET_DIFFUSE_PATH \\. c_str \\( \\)") && c.has("stbi_load \\( RINGS_DIFFUSE_PATH \\. c_str \\( \\)"),
         "descriptors": c => c.built && c.has("VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER") && c.has("descriptorWrites \\[ 1 \\+ i \\] \\. dstBinding"),

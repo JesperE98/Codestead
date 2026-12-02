@@ -149,9 +149,11 @@ export function guestArticles(): ChapterChecks {
     }],
     ["dsa", {
         // OpenGL 4.5 core: no visible change.
-        "context": c => dsaRectangle(c) && c.has("GLFW_CONTEXT_VERSION_MAJOR , 4 \\)") && c.has("GLFW_CONTEXT_VERSION_MINOR , 5 \\)"),
-        "vertex-buffer": c => dsaRectangle(c) && c.has("glCreateBuffers \\( 1 , & VBO \\)") && c.has("glNamedBufferStorage \\( VBO ,"),
-        "element-buffer": c => dsaRectangle(c) && c.has("glCreateBuffers \\( 1 , & EBO \\)") && c.has("glNamedBufferSubData \\( EBO ,"),
+        // 4.5 or 4.6. The buffers' steps look at the code on purpose (the picture is the same as before them: the
+        // step is to make them the DSA way), but not at their names, nor at which DSA call fills them.
+        "context": c => dsaRectangle(c) && c.has("GLFW_CONTEXT_VERSION_MAJOR , 4 \\)") && c.has("GLFW_CONTEXT_VERSION_MINOR , [56] \\)"),
+        "vertex-buffer": c => dsaRectangle(c) && c.has("glCreateBuffers \\( @ , @ \\)") && c.has("glNamedBuffer(?:Storage|Data|SubData) \\( @ ,"),
+        "element-buffer": c => dsaRectangle(c) && (c.count("glCreateBuffers \\( 1 , @ \\)") >= 2 || c.has("glCreateBuffers \\( [2-9] , @ \\)")) && c.count("glNamedBuffer(?:Storage|Data|SubData) \\( @ ,") >= 2,
         "vertex-array": c => dsaRectangle(c) && c.has("glCreateVertexArrays \\(") && c.has("glVertexArrayAttribFormat \\(") && c.has("glVertexArrayVertexBuffer \\(") && c.has("glVertexArrayElementBuffer \\("),
         // The container through DSA: wood in the middle, the light grey bolt at the top left, teal around it.
         "texture": c => c.drew && c.has("glTextureStorage2D \\(") && c.has("glBindTextureUnit \\(")

@@ -54,15 +54,15 @@ export function advancedOpenGL(): ChapterChecks {
     ["stencil-testing", {
         "stencil-buffer": c => c.drew && ((c.api === "opengl" ? c.has("glEnable \\( GL_STENCIL_TEST \\)") : c.api === "vulkan" ? c.has("stencilTestEnable = VK_TRUE") : c.has("StencilEnable = TRUE"))),
         "single-color": c => c.built && c.hasInShaders("0\\.04f? , 0\\.28f? , 0\\.26f?"),
-        "write-stencil": c => c.drew && at(c, 193, 300, marble) && ((c.api === "opengl" ? c.has("glStencilMask \\( 0x00 \\)") && c.has("glStencilFunc \\( GL_ALWAYS , 1 , 0xFF \\)") : c.api === "vulkan" ? c.has("floorPipeline") : c.has("m_floorPipelineState"))),
+        "write-stencil": c => c.drew && at(c, 193, 300, marble) && ((c.api === "opengl" ? c.has("glStencilMask \\( (?:0x0+|0) \\)") && c.has("glStencilFunc \\( GL_ALWAYS , 1 , (?:0x[fF]{2}|255) \\)") : c.api === "vulkan" ? c.has("floorPipeline") : c.has("m_floorPipelineState"))),
         "outline": c => c.drew && at(c, 82, 300, outline) && at(c, 702, 300, outline) && at(c, 193, 300, marble),
     }],
     ["blending", {
-        "grass": c => c.drew && c.has("grass\\.png") && c.has("vegetation"),
+        "grass": c => c.drew && c.has("grass\\.png") && c.scene!.draws.length >= 4,
         "discard": c => c.drew && c.hasInShaders("\\bdiscard\\b|\\bclip \\("),
         // A window over the background (470, 230): the red glass blended with the dark grey.
         "blend": c => c.drew && c.has("window\\.png") && at(c, 470, 230, p => p[0] > 0.4 && p[0] < 0.7 && p[1] < 0.2),
-        "sort": c => c.drew && c.has("reverse_iterator") && c.has("rbegin \\( \\)") && at(c, 470, 230, p => p[0] > 0.4 && p[1] < 0.2),
+        "sort": c => c.drew && c.has("reverse_iterator|c?rbegin \\( \\)|std :: sort \\(|\\bsort \\(") && at(c, 470, 230, p => p[0] > 0.4 && p[1] < 0.2),
     }],
     ["face-culling", {
         "ccw-cube": c => c.drew && c.has(CcwBackFace),
