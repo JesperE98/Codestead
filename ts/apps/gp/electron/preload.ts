@@ -1,22 +1,15 @@
 // The preload script (sandboxed): gives the renderer `window.codestead` (see api.ts) over IPC – nothing else of
 // Electron or Node reaches the page.
 
-import { selfUpdateBridge } from "@codestead/ui/electron-bridge";
+import { learningBridge } from "@codestead/ui/learning-bridge";
 import { contextBridge, ipcRenderer } from "electron";
 import type { CheckReportData, CourseHost, DrawnData, FilesToSave, SaveResult } from "../src/CourseHost.js";
-import { type AppInfo, Channels, type CodesteadApi, type FileFilter, type PathOp } from "./api.js";
+import { type AppInfo, Channels, type CodesteadApi, type PathOp } from "./api.js";
 
 const course = (op: keyof CourseHost, ...args: unknown[]) => ipcRenderer.invoke(Channels.course, op, ...args);
 
 const api: CodesteadApi = {
-  info: ipcRenderer.sendSync(Channels.info) as AppInfo,
-  // Synchronous, like the C# Storage: the learning window reads its state while it is built, and a save is on disk
-  // before the next command (and before the window closes).
-  storage: {
-    loadText: (name: string) => ipcRenderer.sendSync(Channels.storageLoad, name) as string | null,
-    saveText: (name: string, json: string) => void ipcRenderer.sendSync(Channels.storageSave, name, json),
-    remove: (name: string) => void ipcRenderer.sendSync(Channels.storageRemove, name),
-  },
+  ...learningBridge<AppInfo>(ipcRenderer),
   path: (op: PathOp, ...args: string[]) => ipcRenderer.sendSync(Channels.path, op, ...args) as string | boolean | null,
   course: {
     check: (mainFile: string, chapter: string, api: string) => course("check", mainFile, chapter, api) as Promise<CheckReportData>,
@@ -29,12 +22,6 @@ const api: CodesteadApi = {
     smokeAssets: () => course("smokeAssets") as Promise<number>,
     smokeCleanup: () => course("smokeCleanup") as Promise<void>,
   },
-  openExternal: (url: string) => ipcRenderer.send(Channels.openExternal, url),
-  pickFile: (title: string, filters?: FileFilter[], startFolder?: string | null) => ipcRenderer.invoke(Channels.pickFile, title, filters, startFolder) as Promise<string | null>,
-  pickFolder: (title: string, startFolder?: string | null) => ipcRenderer.invoke(Channels.pickFolder, title, startFolder) as Promise<string | null>,
-  selfUpdate: selfUpdateBridge(ipcRenderer),
-  quit: (exitCode = 0) => ipcRenderer.send(Channels.quit, exitCode),
-  smokeResult: (ok: boolean, text: string) => ipcRenderer.send(Channels.smokeResult, ok, text),
 };
 
 contextBridge.exposeInMainWorld("codestead", api);

@@ -70,7 +70,7 @@ Electron-appen: samma lärfönster (`@codestead/ui`) med Linux-verktyget och den
 | `LinuxTool.cs`, `LinuxTool.Terminal.cs` | `src/LinuxTool.tsx`, `src/LinuxTool.Terminal.tsx` (titelraden) |
 | `Codestead.Terminal/TerminalView.cs`, `Ansi.ToInlines` | `src/Terminal/TerminalView.tsx`, `src/Terminal/AnsiText.tsx` |
 | `LearningWindow.SmokeTest.cs` | `src/SmokeTest.ts` |
-| `Codestead.UI.Storage` | `electron/FileStorage.ts` (samma mapp och filer: `state.json`, `shell.<distro>.json` …) |
+| `Codestead.UI.Storage` | `@codestead/ui/file-storage` (`packages/ui/src/electron/FileStorage.ts`; samma mapp och filer: `state.json`, `shell.<distro>.json` …) |
 
 - **Bygga:** `npm run build` i `ts/apps/linux` – Vite bygger sidan till `dist/` och sedan, med
   `vite.electron.config.ts`, main-processen och preload-skriptet var för sig till `dist-electron/main.cjs` och
@@ -101,7 +101,7 @@ varianter, IDE-väljaren och panelen "Your project" som arbetsyta.
 | `GpTool.SmokeTest.cs`, `LearningWindow.SmokeTest.cs` | `src/GpTool.SmokeTest.ts`, `src/SmokeTest.ts`, `GpTool.solveForSmokeTest` |
 | `YourProject/*` (panelen, uppgifternas lägen, förväntat resultat) | `src/YourProject/*` (`MainFiles` finns i `@codestead/gp-course`) |
 | Bakgrundstrådarna (`Task.Run`: kontrollen, bilderna) och filerna | `electron/worker.ts` + `electron/CourseService.ts` (arbetstråd i main-processen), `electron/CourseWorkers.ts`, `src/CourseHost.ts` |
-| `Codestead.UI.Storage` | `electron/FileStorage.ts` (samma mapp och filer: `state.json`, `profile.json`, `ide.json`, `mainfiles.json`, `folders.json`, `project.<api>.<kapitel>.json` …) |
+| `Codestead.UI.Storage` | `@codestead/ui/file-storage` (`packages/ui/src/electron/FileStorage.ts`; samma mapp och filer: `state.json`, `profile.json`, `ide.json`, `mainfiles.json`, `folders.json`, `project.<api>.<kapitel>.json` …) |
 
 - **Var kursen körs:** fönstret (sandlådat, utan `node:fs`) har kursens texter, uppgifter och kontroller men läser och
   skriver inga filer. "Check my code" (elevens filer läses och körs i den simulerade GPU:n, kan ta sekunder), de
