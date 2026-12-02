@@ -20,6 +20,7 @@ import * as FishLib from "../Fish/FishLib.js";
 import { Js, type Obj } from "../Js.js";
 import * as KnownCommands from "../KnownCommands.js";
 import * as PackagesLib from "../Packages/PackagesLib.js";
+import type { AndOrItem } from "../Parser/Ast/AndOrItem.js";
 import type { CompoundNode } from "../Parser/Ast/CompoundNode.js";
 import type { Node } from "../Parser/Ast/Node.js";
 import type { Redirect } from "../Parser/Ast/Redirect.js";
@@ -376,7 +377,7 @@ export class Shell {
       this.guard(term, () => {
         this.lastExit = this.runAs(p.user, () => p.onAnswer(yes, term, line));
         // If the answer asks a new question (e.g. "Retype new password:") the rest of the line runs after it.
-        if (p.resume && this.pendingQuestion !== null) this.pendingQuestion.resume ??= p.resume;
+        if (p.resume && this.pendingQuestion !== null) this.afterQuestion(p.resume);
         else if (p.resume) this.lastExit = p.resume(term);
       });
       return result(p.line);
@@ -465,9 +466,7 @@ export class Shell {
             if (this.pendingQuestion !== null) {
               // A question (e.g. from read or apt) – run the rest when it has been answered.
               const rest = node.items.slice(k + 1);
-              if (this.listDepth === 1 && rest.length > 0 && !this.pendingQuestion.resume) {
-                this.pendingQuestion.resume = (io2) => this.exec({ type: "list", items: rest }, io2);
-              }
+              if (this.listDepth === 1 && rest.length > 0) this.afterQuestion((io2) => this.exec({ type: "list", items: rest }, io2));
               break;
             }
           }
@@ -476,28 +475,12 @@ export class Shell {
         }
         break;
       }
-      case "andor": {
-        code = this.exec(node.first, io);
-        for (const item of node.rest) {
-          if (this.pendingQuestion !== null) break;
-          if ((item.op === "&&" && code !== 0) || (item.op === "||" && code === 0)) continue;
-          code = this.exec(item.node, io);
-        }
+      case "andor":
+        code = this.andOrRest(node.rest, 0, this.exec(node.first, io), io);
         break;
-      }
-      case "pipeline": {
-        let input = io.stdin;
-        code = 0;
-        for (let i = 0; i < node.commands.length; i++) {
-          const last = i === node.commands.length - 1;
-          let buf = "";
-          const stage = new XIO(last ? io.outFn : (s) => (buf += s), io.errFn, input, last && io.tty);
-          code = this.exec(node.commands[i]!, stage);
-          input = new Reader(buf, 0);
-        }
-        if (node.negate) code = code === 0 ? 1 : 0;
+      case "pipeline":
+        code = this.pipelineFrom(node.commands, 0, io.stdin, io, node.negate);
         break;
-      }
       case "simple":
         code = this.runSimple(node, io);
         break;
@@ -521,6 +504,77 @@ export class Shell {
     }
     this.lastExit = code;
     return code;
+  }
+
+  /**
+   * The && and || steps of a line from `from` on, after a step that ended with `code`. A question in a step (apt's
+   * "Is this ok", read) stops them; on the command line itself the rest runs once it has been answered, with the
+   * answer's exit code (`sudo dnf install tree && tree`).
+   */
+  private andOrRest(rest: readonly AndOrItem[], from: number, code: number, io: XIO): number {
+    for (let k = from; k < rest.length; k++) {
+      if (this.pendingQuestion !== null) {
+        if (this.listDepth === 1) this.afterQuestion((io2) => this.onTheLine(() => this.andOrRest(rest, k, this.lastExit, io2)));
+        return code;
+      }
+      const item = rest[k]!;
+      if ((item.op === "&&" && code !== 0) || (item.op === "||" && code === 0)) continue;
+      code = this.exec(item.node, io);
+    }
+    return code;
+  }
+
+  /**
+   * A pipeline's stages from `from` on, the first reading `input`. A stage that asks a question (on the command line
+   * itself): the stages after it run once it has been answered, with all of its output – what it wrote before the
+   * question and after the answer (`sudo apt remove tree | grep Removing`). Elsewhere they run at once, as before.
+   */
+  private pipelineFrom(commands: readonly Node[], from: number, input: Reader | null, io: XIO, negate: boolean): number {
+    let code = 0;
+    for (let i = from; i < commands.length; i++) {
+      const last = i === commands.length - 1;
+      let buf = "";
+      const stage = new XIO(last ? io.outFn : (s) => (buf += s), io.errFn, input, last && io.tty);
+      code = this.exec(commands[i]!, stage);
+      const question = this.pendingQuestion;
+      if (question !== null && !last && this.listDepth === 1) {
+        // The answer writes into the pipe too, not to the terminal.
+        const answer = question.onAnswer;
+        question.onAnswer = (yes, answerIo, text) => answer(yes, new XIO((s) => (buf += s), answerIo.errFn, null, false), text);
+        this.afterQuestion((io2) => this.onTheLine(() => this.pipelineFrom(commands, i + 1, new Reader(buf, 0), io2, negate)));
+        return code;
+      }
+      input = new Reader(buf, 0);
+    }
+    return negate ? (code === 0 ? 1 : 0) : code;
+  }
+
+  /**
+   * Runs `then` when the question being asked has been answered – after what already waits for it (inner steps of the
+   * line come first), and after any question the answer itself asks.
+   */
+  private afterQuestion(then: (io: XIO) => number): void {
+    const question = this.pendingQuestion!;
+    const before = question.resume;
+    question.resume = before
+      ? (io) => {
+          const code = (this.lastExit = before(io));
+          if (this.pendingQuestion === null) return then(io);
+          this.afterQuestion(then);
+          return code;
+        }
+      : then;
+  }
+
+  /** Runs the rest of a command line after a question as part of the line itself (a later question waits for it too). */
+  private onTheLine(run: () => number): number {
+    const saved = this.listDepth;
+    this.listDepth = 1;
+    try {
+      return run();
+    } finally {
+      this.listDepth = saved;
+    }
   }
 
   private execCompound(node: CompoundNode, io: XIO): number {
