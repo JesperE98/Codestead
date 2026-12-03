@@ -131,6 +131,8 @@ const structures: Structure[] = [
   ["mesh", "mesh-class", "index-listan heter tris", [everywhere("indices", "tris")], ["d3d12"]],
   ["model", "texture-from-file", "texturladdaren heter loadTexture", [everywhere("TextureFromFile", "loadTexture")]],
   ["model", "process-node", "nodgenomgången heter walk", [everywhere("processNode", "walk")]],
+  ["model", "draw-model", "ritfunktionerna heter Render", [everywhere("Draw", "Render")]],
+  ["model", "lighting", "ritfunktionerna heter render", [everywhere("Draw", "render")], ["opengl", "d3d12"]],
 ];
 
 /** A blend written out by hand instead of mix() (GLSL) or lerp() (HLSL): a function of the learner's own. */
