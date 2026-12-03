@@ -115,6 +115,7 @@ function useChapter(api: string, chapter: string): void {
   cachedChapter = key;
   walks.clear();
   exercises.clear();
+  beforeTexts.clear();
 }
 
 function observeProject(api: string, project: GpuProject, times: readonly number[]): Observed | null {
@@ -151,6 +152,36 @@ function courseStates(api: string, chapter: string, task: string, times: readonl
   return { before: stateAfter(api, chapter, tasks.length, times), after: exercises.get(key)! };
 }
 
+/** A project's text: its files and their contents (what decides what it does, as the course's assets are the same). */
+function signature(project: GpuProject): string {
+  return [...project.files].map(([k, v]) => `${k}\u0000${v}`).sort().join("\u0001");
+}
+
+const beforeTexts = new Map<string, string>();
+
+/**
+ * The course's program before a task, as text: the edits only, nothing built (cheap). A learner's program that is
+ * exactly that has not done the task – the comparison needs no simulation to say so (the TaskTests ask it for every
+ * task's state before its solution).
+ */
+function courseTextBefore(api: string, chapter: string, task: string): string | null {
+  useChapter(api, chapter);
+  const key = `${api}/${chapter}/${task}`;
+  const known = beforeTexts.get(key);
+  if (known !== undefined) return known;
+  const tasks = GpCourse.tasks(chapter, api);
+  const step = tasks.findIndex((t) => t.id === task);
+  let project: GpuProject;
+  if (step >= 0) {
+    project = GpCourse.startProject(chapter, api);
+    for (const t of tasks.slice(0, step)) for (const edit of t.edits) Edits.apply(project, edit);
+  } else if (GpCourse.exercises(chapter, api).some((t) => t.id === task)) project = GpCourse.solutionProject(chapter, api);
+  else return null;
+  const text = signature(project);
+  beforeTexts.set(key, text);
+  return text;
+}
+
 /** A chapter's checks that compare with the course: `like("spotlight")` is the check of that task. */
 export function courseChapter(chapter: string, times: readonly number[] = [1.0]): (task: string, extra?: (c: CheckContext) => boolean) => (c: CheckContext) => boolean {
   return (task, extra) => (c) => likeCourse(c, chapter, task, times) && (extra?.(c) ?? true);
@@ -181,6 +212,8 @@ export function looksLikeCourse(c: CheckContext, chapter: string, task: string):
 }
 
 function compare(c: CheckContext, chapter: string, task: string, times: readonly number[], seenOnly: boolean): boolean {
+  // The course's own program before the task, unchanged: not done (nothing to build or compare).
+  if (signature(c.project) === courseTextBefore(c.api, chapter, task)) return false;
   const { before, after } = courseStates(c.api, chapter, task, times);
   if (before === null || after === null) return false;
   const own = observe(c, times);
@@ -219,4 +252,69 @@ function compare(c: CheckContext, chapter: string, task: string, times: readonly
     if (missingFrom(changed, own.values).length > 0) return false;
   }
   return observable;
+}
+
+/** Where in the picture most of a difference is: one of nine areas (a third of the width and height each). */
+const Areas = ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"] as const;
+
+function differenceArea(a: Frame, b: Frame): (typeof Areas)[number] {
+  const counts = new Array<number>(9).fill(0);
+  const p = a.pixels;
+  const q = b.pixels;
+  for (let i = 0; i < p.length; i += 4) {
+    if (Math.abs(p[i]! - q[i]!) <= 15 && Math.abs(p[i + 1]! - q[i + 1]!) <= 15 && Math.abs(p[i + 2]! - q[i + 2]!) <= 15) continue;
+    const pixel = i / 4;
+    const x = Math.min(2, Math.floor(((pixel % a.width) * 3) / a.width));
+    // Frames are stored top row first.
+    const y = Math.min(2, Math.floor((Math.floor(pixel / a.width) * 3) / a.height));
+    counts[y * 3 + x]!++;
+  }
+  return Areas[counts.indexOf(Math.max(...counts))]!;
+}
+
+/** Why a task did not pass, as a user-interface text key and its arguments (for the learner, next to the task). */
+export interface Explanation {
+  key: string;
+  args: Map<string, string>;
+}
+
+/**
+ * What the learner's program still does differently from the course's solution after a task, in the respects the
+ * task changes: the picture (not changed at all yet, or where it differs most), the window's title, the printed
+ * lines. Null when the task changes none of them (its check looks at the code) or the program did not run.
+ */
+export function explain(c: CheckContext, chapter: string, task: string): Explanation | null {
+  const { before, after } = courseStates(c.api, chapter, task, LookTimes);
+  if (before === null || after === null) return null;
+  const own = observe(c, LookTimes);
+  if (own === null) return null;
+  for (const t of LookTimes) {
+    const b = before.frame(t);
+    const a = after.frame(t);
+    const o = own.frame(t);
+    const step = frameDifference(b, a);
+    if (step === null || step < 0.0005) continue;
+    if (o === null || a === null) return null;
+    const off = frameDifference(o, a)!;
+    if (off <= Math.min(0.005, step / 3)) continue;
+    const time = String(t);
+    // Like the picture before the step: none of what the step changes shows yet.
+    const asBefore = frameDifference(o, b);
+    if (asBefore !== null && asBefore <= Math.min(0.005, step / 3)) return { key: "check.hint.notYetVisible", args: new Map([["time", time]]) };
+    return {
+      key: "check.hint.pictureDiffers",
+      args: new Map([
+        ["time", time],
+        ["percent", String(Math.max(1, Math.round(off * 100)))],
+        ["area", `check.area.${differenceArea(o, a)}`],
+      ]),
+    };
+  }
+  if (before.title !== after.title && own.title !== after.title)
+    return { key: "check.hint.title", args: new Map([["expected", after.title], ["yours", own.title]]) };
+  if (before.log !== after.log && own.log !== after.log) {
+    const expected = after.log.split("\n").filter((l) => !before.log.split("\n").includes(l));
+    return { key: "check.hint.printed", args: new Map([["expected", expected[0] ?? after.log.split("\n")[0] ?? ""]]) };
+  }
+  return null;
 }

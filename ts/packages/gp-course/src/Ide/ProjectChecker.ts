@@ -1,5 +1,6 @@
 import { NoteLevel, Simulator } from "@codestead/gp-gpu";
 import { CheckContext } from "../CheckContext.js";
+import { explain } from "../Checks/CourseState.js";
 import { TaskChecks } from "../Checks/TaskChecks.js";
 import { BuildFacts } from "../Game/BuildFacts.js";
 import { GpCourse } from "../GpCourse.js";
@@ -63,7 +64,8 @@ function checkRead(read: ProjectRead, chapterId: string, api: string, cancel?: A
     cancel?.throwIfAborted();
     const check = TaskChecks.for(chapterId, task.id);
     const passed = check !== null && safe(check, context);
-    results.push(new TaskResult(task.id, GpCourse.taskKey(chapterId, task.id, api), passed, check !== null));
+    const hint = check !== null && !passed ? hintFor(context, chapterId, task.id) : null;
+    results.push(new TaskResult(task.id, GpCourse.taskKey(chapterId, task.id, api), passed, check !== null, hint));
   }
   cancel?.throwIfAborted();
   let facts: BuildFacts | null = null;
@@ -73,6 +75,16 @@ function checkRead(read: ProjectRead, chapterId: string, api: string, cancel?: A
     // The facts are for the statistics; the checks above count.
   }
   return new CheckReport(chapterId, api, results, messages, facts);
+}
+
+/** Why a task did not pass, when the simulator can tell (CourseState.explain); null when it cannot, or fails. */
+function hintFor(c: CheckContext, chapterId: string, taskId: string): CheckMessage | null {
+  try {
+    const e = explain(c, chapterId, taskId);
+    return e === null ? null : new CheckMessage(e.key, e.args, false);
+  } catch {
+    return null;
+  }
 }
 
 /** A check that throws has not passed (C#: every exception but OutOfMemoryException). */
