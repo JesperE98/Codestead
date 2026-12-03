@@ -73,7 +73,8 @@ const everywhere = (from: string, to: string): Rewrite => ["*", new RegExp(`\\b$
  * Tasks whose check named the course's own structures – its structs, functions, shader functions and uniforms – solved
  * with the learner's names instead, in every API the task has.
  */
-const structures: [chapter: string, task: string, what: string, rewrites: Rewrite[], apis?: string[]][] = [
+type Structure = [chapter: string, task: string, what: string, rewrites: Rewrite[], apis?: string[]];
+const structures: Structure[] = [
   // Lighting
   ["basic-lighting", "moving-light", "lampans position heter lampPos", [everywhere("lightPos", "lampPos")]],
   ["materials", "material", "materialets struct heter Surface", [everywhere("Material", "Surface")]],
@@ -119,7 +120,27 @@ const structures: [chapter: string, task: string, what: string, rewrites: Rewrit
   ["csm", "cascade-layer", "kaskadfunktionen heter layerOf", [everywhere("CascadeLayer", "layerOf")]],
   ["physically-based-bloom", "combine", "styrkan heter glow", [everywhere("bloomStrength", "glow")]],
   ["physically-based-bloom", "karis-average", "medelvärdet heter karis", [everywhere("KarisAverage", "karis"), everywhere("mipLevel", "level")]],
+  // Model loading: the mesh's structs, members and functions with the learner's names
+  ...(["vertex-struct", "mesh-data", "setup-mesh", "draw-mesh"].map((task) =>
+    ["mesh", task, "hörnet heter Corner och dess fält pos, nrm och uv", [everywhere("Vertex", "Corner"), everywhere("Position", "pos"), everywhere("Normal", "nrm"), everywhere("TexCoords", "uv")], ["opengl"]] as Structure)),
+  ...(["vertex", "mesh-data", "vertex-equality", "vertex-buffer", "index-buffer", "draw"].map((task) =>
+    ["mesh", task, "hörnet heter Corner och materialindexet mat", [everywhere("Vertex", "Corner"), everywhere("materialIndex", "mat")], ["vulkan"]] as Structure)),
+  ...(["vertex", "mesh-class", "setup-mesh", "mesh-textures", "draw-mesh"].map((task) =>
+    ["mesh", task, "hörnet heter Corner och nätet Shape", [everywhere("Vertex", "Corner"), everywhere("Mesh", "Shape"), everywhere("SetupMesh", "Init")], ["d3d12"]] as Structure)),
+  ["mesh", "mesh-data", "nätet heter Shape och uppsättningen initBuffers", [everywhere("Mesh", "Shape"), everywhere("setupMesh", "initBuffers")], ["opengl"]],
+  ["mesh", "mesh-class", "index-listan heter tris", [everywhere("indices", "tris")], ["d3d12"]],
+  ["model", "texture-from-file", "texturladdaren heter loadTexture", [everywhere("TextureFromFile", "loadTexture")]],
+  ["model", "process-node", "nodgenomgången heter walk", [everywhere("processNode", "walk")]],
 ];
+
+/** A blend written out by hand instead of mix() (GLSL) or lerp() (HLSL): a function of the learner's own. */
+const handBlend: Rewrite[][] = [
+  [["shader.fs", "void main", "vec4 blend(vec4 a, vec4 b, float t) { return a * (1.0 - t) + b * t; }\n\nvoid main"], ["shader.fs", /\bmix\(/g, "blend("]],
+  [["shaders/shader.frag", "void main", "vec4 blend(vec4 a, vec4 b, float t) { return a * (1.0 - t) + b * t; }\n\nvoid main"], ["shaders/shader.frag", /\bmix\(/g, "blend("]],
+  [["shaders.hlsl", "float4 PSMain", "float4 blend(float4 a, float4 b, float t) { return a * (1.0f - t) + b * t; }\n\nfloat4 PSMain"], ["shaders.hlsl", /\blerp\(/g, "blend("]],
+];
+["opengl", "vulkan", "d3d12"].forEach((api, i) =>
+  cases.push({ api, chapter: "textures", task: "mix-value", what: "blandningen skrivs ut för hand i en egen funktion", rewrites: handBlend[i]! }));
 
 for (const [chapter, task, what, rewrites, apis] of structures)
   for (const api of apis ?? ["opengl", "vulkan", "d3d12"])

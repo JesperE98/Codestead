@@ -1,4 +1,4 @@
-import { Simulator, type DrawCall, type Frame, type ShaderValue } from "@codestead/gp-gpu";
+import { Simulator, type DrawCall, type GpuProject, type Frame, type ShaderValue } from "@codestead/gp-gpu";
 import { CheckContext } from "../CheckContext.js";
 import { Edits } from "../Edits.js";
 import { GpCourse } from "../GpCourse.js";
@@ -15,12 +15,13 @@ import { GpCourse } from "../GpCourse.js";
 
 /** What a program does, as far as the simulator can tell. */
 interface Observed {
-  frames: Map<number, Frame | null>;
+  /** The frame at a time, rendered when first asked (the context keeps it). */
+  frame(time: number): Frame | null;
   draws: number;
   title: string;
   log: string;
   /** Every number vector the draws hand their shaders, and a checksum of each vertex attribute, in no order. */
-  values: number[][];
+  readonly values: number[][];
 }
 
 /** A vector of a uniform (recursively: arrays and struct fields in their order), without its name. */
@@ -50,16 +51,25 @@ function valuesOf(draws: readonly DrawCall[], time: number): number[][] {
 
 function observe(c: CheckContext, times: readonly number[]): Observed | null {
   if (!c.built || c.scene === null) return null;
-  const frames = new Map<number, Frame | null>();
-  for (const t of times) frames.set(t, c.frameAt(t));
-  const scene = c.sceneAt(times[0] ?? 1.0) ?? c.scene;
-  let values: number[][] = [];
-  try {
-    values = valuesOf(scene.draws, times[0] ?? 1.0);
-  } catch {
-    // A uniform the simulator cannot evaluate: the other respects still tell.
-  }
-  return { frames, draws: scene.draws.length, title: c.windowTitleAt(times[0] ?? 1.0), log: c.output.join("\n"), values };
+  const first = times[0] ?? 1.0;
+  const scene = c.sceneAt(first) ?? c.scene;
+  let values: number[][] | null = null;
+  return {
+    frame: (t) => c.frameAt(t),
+    draws: scene.draws.length,
+    title: c.windowTitleAt(first),
+    log: c.output.join("\n"),
+    get values() {
+      if (values === null)
+        try {
+          values = valuesOf(scene.draws, first);
+        } catch {
+          // A uniform the simulator cannot evaluate: the other respects still tell.
+          values = [];
+        }
+      return values;
+    },
+  };
 }
 
 /** The share of pixels (0–1) that differ clearly between two frames (null: one is missing, or their sizes differ). */
@@ -82,26 +92,63 @@ function missingFrom(list: readonly number[][], other: readonly number[][]): num
   return list.filter((v) => !other.some((w) => sameVector(v, w)));
 }
 
-/** The course's solution before and after a task, observed (cached: the course does not change). */
-const course = new Map<string, { before: Observed | null; after: Observed | null }>();
+/**
+ * The course's chapter step by step, for an API and the times looked at: the state after k steps (0: the start
+ * project), observed only when asked and built only as far as asked. Cached: the course does not change, and checking
+ * a chapter's tasks in order walks it once. Only for the chapter (and API) checked last: each observed step keeps its
+ * scene and frames, and every chapter's would fill the memory of a process that checks many (the TaskTests).
+ */
+interface Walk {
+  project: GpuProject;
+  applied: number;
+  states: (Observed | null)[];
+}
 
-function courseStates(api: string, chapter: string, task: string, times: readonly number[]): { before: Observed | null; after: Observed | null } {
-  const key = `${api}/${chapter}/${task}@${times.join(",")}`;
-  let states = course.get(key);
-  if (states !== undefined) return states;
-  const project = GpCourse.startProject(chapter, api);
-  let before: Observed | null = null;
-  let after: Observed | null = null;
-  for (const t of GpCourse.tasks(chapter, api)) {
-    if (t.id === task) before = observe(new CheckContext(api, project.clone(), Simulator.build(project, api)), times);
-    for (const edit of t.edits) Edits.apply(project, edit);
-    if (t.id === task) {
-      after = observe(new CheckContext(api, project.clone(), Simulator.build(project, api)), times);
-      break;
-    }
+const walks = new Map<string, Walk>();
+const exercises = new Map<string, Observed | null>();
+let cachedChapter = "";
+
+/** Forgets the cached steps when another chapter or API is checked. */
+function useChapter(api: string, chapter: string): void {
+  const key = `${api}/${chapter}`;
+  if (key === cachedChapter) return;
+  cachedChapter = key;
+  walks.clear();
+  exercises.clear();
+}
+
+function observeProject(api: string, project: GpuProject, times: readonly number[]): Observed | null {
+  return observe(new CheckContext(api, project.clone(), Simulator.build(project, api)), times);
+}
+
+function stateAfter(api: string, chapter: string, steps: number, times: readonly number[]): Observed | null {
+  const key = `${api}/${chapter}@${times.join(",")}`;
+  let walk = walks.get(key);
+  if (walk === undefined) walks.set(key, (walk = { project: GpCourse.startProject(chapter, api), applied: 0, states: [] }));
+  const tasks = GpCourse.tasks(chapter, api);
+  while (walk.states.length <= steps) {
+    const k = walk.states.length;
+    for (; walk.applied < k; walk.applied++) for (const edit of tasks[walk.applied]!.edits) Edits.apply(walk.project, edit);
+    walk.states.push(observeProject(api, walk.project, times));
   }
-  course.set(key, (states = { before, after }));
-  return states;
+  return walk.states[steps]!;
+}
+
+/** The course's solution before and after a task – a step, or an exercise (which changes the chapter's finished program). */
+function courseStates(api: string, chapter: string, task: string, times: readonly number[]): { before: Observed | null; after: Observed | null } {
+  useChapter(api, chapter);
+  const tasks = GpCourse.tasks(chapter, api);
+  const step = tasks.findIndex((t) => t.id === task);
+  if (step >= 0) return { before: stateAfter(api, chapter, step, times), after: stateAfter(api, chapter, step + 1, times) };
+  const exercise = GpCourse.exercises(chapter, api).find((t) => t.id === task);
+  if (exercise === undefined) return { before: null, after: null };
+  const key = `${api}/${chapter}/${task}@${times.join(",")}`;
+  if (!exercises.has(key)) {
+    const project = GpCourse.solutionProject(chapter, api);
+    for (const edit of exercise.edits) Edits.apply(project, edit);
+    exercises.set(key, observeProject(api, project, times));
+  }
+  return { before: stateAfter(api, chapter, tasks.length, times), after: exercises.get(key)! };
 }
 
 /** A chapter's checks that compare with the course: `like("spotlight")` is the check of that task. */
@@ -115,23 +162,45 @@ export function courseChapter(chapter: string, times: readonly number[] = [1.0])
  * the printed lines. Names do not matter. False when the task changes nothing observable.
  */
 export function likeCourse(c: CheckContext, chapter: string, task: string, times: readonly number[] = [1.0]): boolean {
+  return compare(c, chapter, task, times, false);
+}
+
+/** The times the general comparison looks at: early in the program, and later for what moves or happens over time. */
+export const LookTimes: readonly number[] = [1.0, 3.0];
+
+/**
+ * The general second chance of every task's check ({@link TaskChecks}): the program looks or prints like the course's
+ * solution after the task, in every respect in which that task changes them – the frame at 1 s (at 3 s for a task that
+ * shows only later), the window's
+ * title, the printed lines. A check written for the course's way of solving the task then cannot fail a learner whose
+ * program does the same in another way. Uniforms and vertex data are left out here: equal numbers elsewhere in a
+ * learner's program would say too little without the task's own check. False when the task changes none of these.
+ */
+export function looksLikeCourse(c: CheckContext, chapter: string, task: string): boolean {
+  return compare(c, chapter, task, LookTimes, true);
+}
+
+function compare(c: CheckContext, chapter: string, task: string, times: readonly number[], seenOnly: boolean): boolean {
   const { before, after } = courseStates(c.api, chapter, task, times);
+  if (before === null || after === null) return false;
   const own = observe(c, times);
-  if (before === null || after === null || own === null) return false;
+  if (own === null) return false;
   // The picture first: where the task changes it, the picture is what counts (drawn with instancing or draw by draw,
   // with any uniforms – the same picture is the same result).
   let visible = false;
   for (const t of times) {
-    const step = frameDifference(before.frames.get(t)!, after.frames.get(t)!);
+    const step = frameDifference(before.frame(t), after.frame(t));
     if (step === null || step < 0.0005) continue;
     visible = true;
-    const off = frameDifference(own.frames.get(t)!, after.frames.get(t)!);
+    const off = frameDifference(own.frame(t), after.frame(t));
     if (off === null || off > Math.min(0.005, step / 3)) return false;
+    // The general comparison: the first time the task shows decides (a later time only for a task that shows later).
+    if (seenOnly) return true;
   }
   if (visible) return true;
   // Nothing visible changes: the state the task changes instead.
   let observable = false;
-  if (before.draws !== after.draws) {
+  if (!seenOnly && before.draws !== after.draws) {
     observable = true;
     if (own.draws !== after.draws) return false;
   }
@@ -143,6 +212,7 @@ export function likeCourse(c: CheckContext, chapter: string, task: string, times
     observable = true;
     if (own.log !== after.log) return false;
   }
+  if (seenOnly) return observable;
   const changed = missingFrom(after.values, before.values);
   if (changed.length > 0) {
     observable = true;
