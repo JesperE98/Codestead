@@ -158,6 +158,10 @@ function solvedThrough(api: string, chapter: string, task: string) {
   return project;
 }
 
+// Each case simulates its own and the course's pictures (a deferred-shading frame takes about 2 s on a free core):
+// more than the suite's 30 s on a two-core CI runner running every test file at once.
+const PictureTimeout = 120_000;
+
 describe("AlternativeSolutionTests", () => {
   for (const k of cases)
     itNeeds([k.api], `en annan korrekt lösning godkänns: ${k.what} (${k.api}, ${k.chapter}/${k.task})`, () => {
@@ -182,10 +186,11 @@ describe("AlternativeSolutionTests", () => {
       }
       const c = new CheckContext(k.api, project, Simulator.build(project, k.api));
       expect(c.built, c.build.diagnostics.map((d) => d.toString()).join("\n")).toBe(true);
-      // A correct solution: the same picture as the course's own at the same step (where it shows one).
+      // A correct solution: the same picture as the course's own at the same step (where it shows one), at the times
+      // "Check my code" itself looks (CourseState's LookTimes).
       const course = solvedThrough(k.api, k.chapter, k.task);
       const own = new CheckContext(k.api, course, Simulator.build(course, k.api));
-      for (const time of [1.0, 2.0, 3.0]) {
+      for (const time of [1.0, 3.0]) {
         const a = c.frameAt(time);
         const b = own.frameAt(time);
         expect(a === null, `shows frames at ${time} s like the course's solution`).toBe(b === null);
@@ -196,5 +201,5 @@ describe("AlternativeSolutionTests", () => {
         expect(differ / (a.pixels.length / 4), `the picture at ${time} s differs from the course's`).toBeLessThan(0.01);
       }
       expect(TaskChecks.for(k.chapter, k.task)!(c)).toBe(true);
-    });
+    }, PictureTimeout);
 });
