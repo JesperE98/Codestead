@@ -1,4 +1,6 @@
+import type { CheckContext } from "../CheckContext.js";
 import type { TaskCheck } from "../TaskCheck.js";
+import { looksLikeCourse } from "./CourseState.js";
 import { advancedLighting } from "./TaskChecks.AdvancedLighting.js";
 import { advancedLighting2 } from "./TaskChecks.AdvancedLighting2.js";
 import { advancedLighting3 } from "./TaskChecks.AdvancedLighting3.js";
@@ -27,12 +29,29 @@ import { shaders } from "./TaskChecks.Shaders.js";
 import { textures } from "./TaskChecks.Textures.js";
 import { camera, coordinateSystems, transformations } from "./TaskChecks.Transformations.js";
 
+/**
+ * A task's own check, or else the general one: the program looks or prints like the course's solution after the task
+ * ({@link looksLikeCourse}). The own check knows the task (and checks what nothing visible shows); the general one
+ * keeps it from failing a learner who solved a visible task in a way its author did not foresee. Only asked when the
+ * own check fails, so a passing program costs nothing more.
+ */
+function orLikeCourse(chapter: string, task: string, check: TaskCheck): TaskCheck {
+  return (c: CheckContext) => {
+    if (check(c)) return true;
+    try {
+      return looksLikeCourse(c, chapter, task);
+    } catch {
+      return false;
+    }
+  };
+}
+
 let all: Map<string, TaskCheck> | null = null;
 
 function build(): Map<string, TaskCheck> {
   const d = new Map<string, TaskCheck>();
   const add = (chapter: string, checks: Checks): void => {
-    for (const [task, check] of Object.entries(checks)) d.set(`${chapter}/${task}`, check);
+    for (const [task, check] of Object.entries(checks)) d.set(`${chapter}/${task}`, orLikeCourse(chapter, task, check));
   };
   add("creating-a-window", creatingAWindow());
   add("hello-window", helloWindow());

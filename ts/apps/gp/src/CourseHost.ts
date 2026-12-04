@@ -17,7 +17,7 @@ export type BuildFactsData = Required<BuildFactsInit> & {
 export interface CheckReportData {
   chapterId: string;
   api: string;
-  tasks: { taskId: string; key: string; passed: boolean; checkable: boolean }[];
+  tasks: { taskId: string; key: string; passed: boolean; checkable: boolean; hint: { key: string; args: [string, string][] } | null }[];
   messages: { key: string; args: [string, string][]; isError: boolean }[];
   facts: BuildFactsData | null;
 }
@@ -27,7 +27,13 @@ export function reportToData(r: CheckReport): CheckReportData {
   return {
     chapterId: r.chapterId,
     api: r.api,
-    tasks: r.tasks.map((t) => ({ taskId: t.taskId, key: t.key, passed: t.passed, checkable: t.checkable })),
+    tasks: r.tasks.map((t) => ({
+      taskId: t.taskId,
+      key: t.key,
+      passed: t.passed,
+      checkable: t.checkable,
+      hint: t.hint === null ? null : { key: t.hint.key, args: [...t.hint.args] },
+    })),
     messages: r.messages.map((m) => ({ key: m.key, args: [...m.args], isError: m.isError })),
     facts:
       f === null
@@ -52,7 +58,7 @@ export function reportFromData(d: CheckReportData): CheckReport {
   return new CheckReport(
     d.chapterId,
     d.api,
-    d.tasks.map((t) => new TaskResult(t.taskId, t.key, t.passed, t.checkable)),
+    d.tasks.map((t) => new TaskResult(t.taskId, t.key, t.passed, t.checkable, t.hint === null ? null : new CheckMessage(t.hint.key, new Map(t.hint.args), false))),
     d.messages.map((m) => new CheckMessage(m.key, new Map(m.args), m.isError)),
     facts,
   );

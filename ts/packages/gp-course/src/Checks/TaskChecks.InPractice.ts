@@ -106,65 +106,68 @@ export function inPractice(): ChapterChecks {
             && c.printedCount("CreateShaderResourceView: The Dimensions of the View are invalid") >= 2,
     }],
     ["text-rendering", {
-        // FreeType with the course's font at 48 pixels, freed after loading: nothing visible yet.
-        "freetype": c => c.shows && c.has("FT_Init_FreeType \\( & \\w+ \\)") && c.has("FT_New_Face \\( \\w+ , \"fonts/Inter-Bold\\.otf\" , 0 , & \\w+ \\)")
-            && c.has("FT_Set_Pixel_Sizes \\( \\w+ , 0 , 48 \\)") && c.has("FT_Done_Face \\(") && c.has("FT_Done_FreeType \\("),
-        // The 128 glyphs rendered and stored (a texture each, or a cell of the atlas): nothing visible yet.
-        "glyphs": c => c.shows && c.has("struct Character \\{") && c.has("FT_Load_Char \\( \\w+ , \\w+ , FT_LOAD_RENDER \\)") && c.has("bitmap \\. buffer")
-            && c.has("Characters \\. (insert|emplace) \\(|Characters \\[ [^\\]]+ \\] ="),
+        // FreeType with the course's font at 48 pixels, freed after loading: nothing visible yet (FreeType's own calls).
+        "freetype": c => c.shows && c.has("FT_Init_FreeType \\( & @ \\)") && c.has("FT_New_Face \\( @ , \"fonts/Inter-Bold\\.otf\" , 0 , & @ \\)")
+            && c.has("FT_Set_Pixel_Sizes \\( @ , 0 , 48 \\)") && c.has("FT_Done_Face \\(") && c.has("FT_Done_FreeType \\("),
+        // The 128 glyphs rendered and stored (a texture each, or a cell of the atlas) in a map or array of any name:
+        // nothing visible yet.
+        "glyphs": c => c.shows && c.has("FT_Load_Char \\( @ , @ , FT_LOAD_RENDER \\)") && c.has("bitmap \\. buffer")
+            && c.has("\\. (?:insert|emplace|try_emplace) \\(|\\w+ \\[ [^\\]]+ \\] = "),
         // "This is sample text" in green at the bottom left.
-        "render-text": c => c.drew && c.has("RenderText \\(") && at(c, 40, 541, textGreen) && at(c, 92, 561, textGreen) && at(c, 400, 300, teal),
+        "render-text": c => c.drew && at(c, 40, 541, textGreen) && at(c, 92, 561, textGreen) && at(c, 400, 300, teal),
         // "(C) Codestead GP" in light blue at the top right, line 1 still there.
         "second-line": c => c.drew && at(c, 706, 16, textBlue) && at(c, 744, 22, textBlue) && at(c, 40, 541, textGreen) && at(c, 600, 560, teal),
     }],
+    // The game's setup changes nothing the simulator can see (learnopengl's "Setting up" draws nothing): its steps look
+    // at the code, at what each step brings that does not depend on the names the learner gives the game's structs,
+    // functions and globals (the course's Game, Hedgerow, Shader, Texture2D …).
     ["game-setup", {
-        // The game's state and its (empty) functions, called from the program: nothing visible changes in this chapter.
-        "game-struct": c => c.shows && c.has("enum (class )?GameState \\{ GAME_ACTIVE , GAME_MENU , GAME_WIN ,? \\}") && c.has("struct Game \\{[^}]*\\bKeys \\[ 1024 \\]")
-            && c.has("\\bGame Hedgerow\\b") && c.has("\\bInit \\( Hedgerow \\)") && c.has("\\bRender \\( Hedgerow \\)"),
-        // The frame's duration measured and passed on.
-        "delta-time": c => c.shows && c.has("glfwGetTime \\( \\)|_clock :: now \\( \\)")
-            && c.has("\\bProcessInput \\( Hedgerow , [A-Za-z_]\\w* \\)") && c.has("\\bUpdate \\( Hedgerow , [A-Za-z_]\\w* \\)"),
+        // The game's states (an enum of three) and its state with the keys' array of 1024.
+        "game-struct": c => c.shows && c.has("enum (?:class )?\\w+ (?:: \\w+ )?\\{ \\w+ (?:= \\d+ )?, \\w+ (?:= \\d+ )?, \\w+ (?:= \\d+ )?,? \\}")
+            && c.has("\\bbool \\w+ \\[ 1024 \\]|std :: (?:array < bool , 1024 >|bitset < 1024 >)"),
+        // The frame's duration: the clock read each frame and the last frame's time subtracted.
+        "delta-time": c => c.shows && c.has("glfwGetTime \\( \\)|_clock :: now \\( \\)|QueryPerformanceCounter \\(|GetTickCount")
+            && c.has("\\b\\w+ - \\w+\\b"),
         // The keys' state stored by the key callback (GLFW) or the window procedure (WM_KEYDOWN / WM_KEYUP).
-        "key-callback": c => c.shows && c.has("\\bKeys \\[ \\w+ \\] =") && c.has("glfwSetKeyCallback \\( \\w+ , \\w+ \\)|case WM_KEYUP :"),
-        // learnopengl's Shader as a struct with free functions (OpenGL: the program; Direct3D 12: a pipeline state).
-        "shader": c => c.shows && c.has("struct Shader \\{") && c.has("\\bvoid Compile \\( Shader &") && c.has("\\bvoid Use \\( Shader &")
-            && c.has(c.api === Apis.D3D12 ? "CreateGraphicsPipelineState \\(" : "glCreateProgram \\( \\)"),
-        // learnopengl's Texture2D (Vulkan: loadTextureFromFile makes one).
-        "texture": c => c.shows && c.has("struct Texture2D \\{")
-            && c.has(c.api === Apis.Vulkan ? "\\bTexture2D loadTextureFromFile \\(" : "\\bvoid Generate \\( Texture2D &"),
-        // The resource manager's maps and functions; ClearResources called at the end.
-        "resource-manager": c => c.shows && c.has("std :: (unordered_)?map < std :: string , Texture2D >") && c.has("std :: (unordered_)?map < std :: string , (Shader|VkPipeline) >")
-            && c.has("\\bGetTexture \\(") && c.has("\\bGetShader \\(") && c.has("(?<![\\w&*] )\\bClearResources \\( \\) ;"),
+        "key-callback": c => c.shows && c.has("\\w+(?: \\. \\w+)* \\[ \\w+ \\] = (?:true|false|\\(?\\w+ [!=]= GLFW_(?:PRESS|RELEASE))")
+            && c.has("glfwSetKeyCallback \\( @ , @ \\)|WM_KEYUP|OnKeyUp"),
+        // The shader's compile and link (OpenGL: a program and its uniform setters; Direct3D 12: a pipeline state).
+        "shader": c => c.shows && (c.api === Apis.D3D12 ? c.has("CreateGraphicsPipelineState \\(") : c.has("glCreateProgram \\( \\)") && c.has("glUniformMatrix4fv \\(")),
+        // A texture made from pixels in memory (Vulkan: loaded from a file).
+        "texture": c => c.shows && (c.api === Apis.OpenGL ? c.has("glTexImage2D \\(") : c.api === Apis.Vulkan ? c.has("stbi_load \\(") : c.has("D3D12_RESOURCE_DIMENSION_TEXTURE2D|Tex2D \\(")),
+        // The resource manager: the shaders and the textures in maps by name (of any name and value type).
+        "resource-manager": c => c.shows && c.count("std :: (?:unordered_)?map < std :: string , [\\w:]+ >") >= 2,
     }],
     ["rendering-sprites", {
-        // The sprite shaders (texture × spriteColor, projection · model) loaded as "sprite", the orthographic
-        // projection set: still black.
-        "sprite-shader": c => c.shows && c.has("LoadShader \\([^;]*\"sprite\" \\)") && c.has("glm :: ortho \\(|XMMatrixOrthographic\\w* \\(")
-            && c.hasInShaders("spriteColor\\b[^;]*\\*[^;]*(texture|\\. Sample) \\(|(texture|\\. Sample) \\([^;]*\\*[^;]*spriteColor")
-            && c.hasInShaders("projection \\* (\\w+ \\. )?model|mul \\( mul \\([^;]*\\bmodel \\) , projection \\)"),
-        // The sprite renderer and its quad: still black.
-        "sprite-renderer": c => c.shows && c.has("struct SpriteRenderer \\{") && c.has("\\bSpriteRenderer Renderer\\b") && c.has("\\bInitRenderData \\( Renderer \\)"),
-        // DrawSprite without the rotation: the green ball stretched to an upright ellipse.
-        "draw-sprite": c => c.drew && c.has("\\bDrawSprite \\( Renderer ,") && at(c, 350, 400, ballGreen) && at(c, 350, 215, ballGreen) && at(c, 350, 585, p => p[1] > 0.65)
+        // The sprite shaders (texture × colour, projection · model · vertex) and the orthographic projection: still
+        // black, so the code.
+        "sprite-shader": c => c.shows && c.has("glm :: ortho \\(|XMMatrixOrthographic\\w* \\(")
+            && c.hasInShaders("\\*[^;]*(?:texture|\\. Sample) \\(|(?:texture|\\. Sample) \\([^;]*\\*")
+            && c.hasInShaders("\\w+ \\* (?:\\w+ \\. )?\\w+ \\* vec4|mul \\( mul \\(|mul \\([^;]*mul \\("),
+        // The sprite renderer's quad (a vertex array or buffer of its own): still black, so the code.
+        "sprite-renderer": c => c.shows && (c.api === Apis.OpenGL ? c.has("gl(?:Gen|Create)VertexArrays \\(") : c.api === Apis.Vulkan ? c.has("VK_BUFFER_USAGE_VERTEX_BUFFER_BIT") : c.has("StrideInBytes =")),
+        // The green ball stretched to an upright ellipse (no rotation yet).
+        "draw-sprite": c => c.drew && at(c, 350, 400, ballGreen) && at(c, 350, 215, ballGreen) && at(c, 350, 585, p => p[1] > 0.65)
             && at(c, 470, 280, p => p[1] < 0.1) && at(c, 100, 100, black),
         // Rotated 45° about its centre: the ellipse's long axis from the lower left to the upper right.
-        "rotate": c => c.drew && c.has("glm :: rotate \\(|XMMatrixRotationZ \\(") && at(c, 350, 400, ballGreen) && at(c, 470, 280, ballGreen) && at(c, 230, 520, ballGreen)
+        "rotate": c => c.drew && at(c, 350, 400, ballGreen) && at(c, 470, 280, ballGreen) && at(c, 230, 520, ballGreen)
             && at(c, 350, 215, black) && at(c, 350, 585, black) && at(c, 100, 100, black),
     }],
     ["levels", {
         // The garden at dusk over the whole window instead of the ball: the moon, the purple sky.
-        "background": c => c.drew && c.has("\"background\"") && at(c, 640, 110, p => p[0] > 0.9 && p[1] > 0.9 && p[2] > 0.85) && at(c, 200, 250, duskSky)
+        "background": c => c.drew && at(c, 640, 110, p => p[0] > 0.9 && p[1] > 0.9 && p[2] > 0.85) && at(c, 200, 250, duskSky)
             && at(c, 350, 400, p => p[1] < 0.35 && p[2] > p[1]),
-        // GameObject, MakeGameObject and DrawObject: nothing visible changes.
-        "game-object": c => c.shows && c.has("struct GameObject \\{[^}]*\\bDestroyed\\b") && c.has("\\bMakeGameObject \\(") && c.has("\\bDrawObject \\("),
-        // GameLevel, LoadLevel and InitLevel: nothing visible changes (no level is loaded yet).
-        "load-level": c => c.shows && c.has("struct GameLevel \\{") && c.has("\\bLoadLevel \\(") && c.has("\\bInitLevel \\(") && c.has("\\bIsSolid = true"),
+        // A game object: a struct with 2D vectors (position, size, velocity) and flags. Nothing visible changes.
+        "game-object": c => c.shows && c.has("struct \\w+ (?:: (?:public )?\\w+ )?\\{(?=[^}]*\\b(?:glm :: vec2|XMFLOAT2)\\b)(?=[^}]*\\bbool\\b)"),
+        // A level read from its file into rows of tiles: nothing visible changes (no level is loaded yet).
+        "load-level": c => c.shows && c.has("vector < (?:std :: )?vector <|\\w+ \\[ \\d+ \\] \\[ \\d+ \\]"),
         // Level one in the top half: the coloured rows, a solid stone, the gaps showing the sky.
-        "draw-level": c => c.drew && c.has("\\bDrawLevel \\(") && at(c, 396, 29, p => p[0] > 0.65 && p[1] > 0.28 && p[1] < 0.5 && p[2] < 0.1)
+        "draw-level": c => c.drew && at(c, 396, 29, p => p[0] > 0.65 && p[1] > 0.28 && p[1] < 0.5 && p[2] < 0.1)
             && at(c, 396, 104, p => p[1] > 0.4 && p[0] < 0.1 && p[2] < 0.1) && at(c, 396, 141, p => p[2] > 0.65 && p[1] > 0.35 && p[0] < 0.25)
             && at(c, 13, 209, p => p[0] > 0.38 && p[0] < 0.62 && Math.abs(p[0] - p[1]) < 0.04 && p[2] < p[0]) && at(c, 133, 206, duskSky),
-        // The paddle at the bottom centre, its brass end at (358, 588).
-        "player": c => c.drew && c.has("\\bPLAYER_VELOCITY\\b") && c.has("\\bKeys \\[ (GLFW_KEY_A|'A'|0x41|65) \\]")
+        // The paddle at the bottom centre, its brass end at (358, 588); A moves it (no key is pressed in the
+        // simulator, so the key's handling is found in the code).
+        "player": c => c.drew && c.has("\\[ (?:GLFW_KEY_A|'A'|0x41|65) \\]|glfwGetKey \\( @ , GLFW_KEY_A \\)")
             && at(c, 358, 588, p => p[0] > 0.7 && p[1] > 0.55 && p[1] < 0.78 && p[2] < 0.4) && at(c, 300, 590, p => p[0] < 0.2 && p[2] < 0.25) && at(c, 396, 29, p => p[0] > 0.65),
     }],
   ];

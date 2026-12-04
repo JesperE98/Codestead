@@ -167,6 +167,29 @@ export class CheckContext {
     return m === null ? null : block(cpp, m.index + m[0].length - 1);
   }
 
+  /** The names of the program's functions whose body a pattern is found in (any name: found by what they do). */
+  functionsWith(p: string): string[] {
+    const names = new Set<string>();
+    const cpp = this.cpp;
+    // Every definition, overloads too (CheckCollision for boxes and for the ball): each with its own body.
+    for (const m of cpp.matchAll(/(?<![\w.>:])([A-Za-z_]\w*)\s*\([^;{}()]*(?:\([^()]*\)[^;{}()]*)*\)\s*(?:const\s*)?(?:noexcept\s*)?\{/g)) {
+      const name = m[1]!;
+      if (["if", "for", "while", "switch", "catch", "return"].includes(name) || names.has(name)) continue;
+      if (isMatch(block(cpp, m.index + m[0].length - 1), spaces(p))) names.add(name);
+    }
+    return [...names];
+  }
+
+  /** A function of the program whose body a pattern is found in is called (somewhere other than its definition). */
+  callsFunctionWith(p: string): boolean {
+    return this.functionsWith(p).some((name) => {
+      const uses = matchCount(this.cpp, `(?<![\\w.>:])${name}\\s*\\(`);
+      const definitions = matchCount(this.cpp, `(?<![\\w.>:])${name}\\s*\\([^;{}()]*(?:\\([^()]*\\)[^;{}()]*)*\\)\\s*(?:const\\s*)?(?:noexcept\\s*)?\\{`);
+      const declarations = matchCount(this.cpp, `\\b(?:void|bool|int|float|auto|[A-Z]\\w*)\\s*[&*]?\\s*${name}\\s*\\([^;{}()]*\\)\\s*;`);
+      return uses > definitions + declarations;
+    });
+  }
+
   /**
    * A regular expression found in the code a loop runs each time round – the loop's body or the body of a function it
    * calls – for the loop whose head a pattern finds (the render loop: "while \\( ! glfwWindowShouldClose"). Where the

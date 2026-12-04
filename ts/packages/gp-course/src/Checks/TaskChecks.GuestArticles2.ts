@@ -3,6 +3,7 @@ import { between, type CheckContext, type Rgba } from "../CheckContext.js";
 import { type ChapterChecks } from "./TaskChecks.PerApi.js";
 import { at, grey } from "./TaskChecks.AdvancedOpenGL.js";
 import { planet, space } from "./TaskChecks.GuestArticles.js";
+import { likeCourse } from "./CourseState.js";
 import { black } from "./TaskChecks.InPractice.js";
 
 // Guest Articles, round 2: skeletal animation (the tentacle at 1.25 s and 0.25 s), the height map on the CPU and with
@@ -112,14 +113,16 @@ export function warm(p: Rgba): boolean {
 export function guestArticles2(): ChapterChecks {
   return [
     ["skeletal-animation", {
-        // The bone ids and weights in the vertices: no visible change.
-        "bone-weights": c => restPose(c) && c.has("\\bm_BoneIDs \\[") && c.has("\\bm_Weights \\[") && c.has("\\bExtractBoneWeightForVertices \\(") && c.has("\\bSetVertexBoneData \\("),
-        // The keyframes and their interpolation, not called yet.
-        "bone": c => restPose(c) && c.has("\\bCreateBone \\(") && c.has("\\bUpdateBone \\(") && c.has("\\bInterpolateRotation \\(") && c.has("glm :: slerp \\(|XMQuaternionSlerp \\("),
-        // The animation loaded (node tree, bones), not played.
-        "animation": c => restPose(c) && c.has("\\bReadHierarchyData \\(") && c.has("\\bReadMissingBones \\(") && c.has("\\bFindBone \\(") && c.has("\\bLoadAnimation \\( \\w*[sS]wayAnimation ,"),
-        // The animator's 100 matrices at time 0, not used by the shader yet.
-        "animator": c => restPose(c) && c.has("\\bInitAnimator \\( \\w*animator ,") && c.has("\\bCalculateBoneTransform \\(") && c.has("\\bUpdateAnimation \\( \\w*animator , 0\\.0f? \\)"),
+        // The bone ids and weights in the vertices: no visible change, but the vertex data has them (compared by value).
+        "bone-weights": c => restPose(c) && likeCourse(c, "skeletal-animation", "bone-weights", [1.0, 0.25, 1.25]),
+        // The keyframes and their interpolation, not called yet, so the code: positions and scales interpolated linearly,
+        // rotations spherically – the maths' own functions, whatever the learner's are called.
+        "bone": c => restPose(c) && c.has("glm :: slerp \\(|XMQuaternionSlerp \\(") && c.has("glm :: mix \\(|XMVectorLerp \\("),
+        // The animation loaded (node tree, bones), not played, so the code: Assimp's animation, its duration and speed.
+        "animation": c => restPose(c) && c.has("\\bmAnimations\\b") && c.has("\\bmTicksPerSecond\\b|\\bmDuration\\b"),
+        // The animator's 100 matrices at time 0, not used by the shader yet, so the code: 100 matrices, the animation's
+        // time wrapped around its duration (fmod).
+        "animator": c => restPose(c) && c.has("(?:= |< |\\[ |\\( |, )100 (?:;|\\]|\\)|,)") && c.has("\\bfmod f? ?\\(|std :: fmod \\("),
         // Skinned: the animation's first pose, standing still.
         "skinning": firstPose,
         // Played: leaning right at 1.25 s, left at 0.25 s.
@@ -149,7 +152,8 @@ export function guestArticles2(): ChapterChecks {
         "height-texture": c => onlyClear(c) && (c.api === Apis.OpenGL ? c.has("glTexImage2D \\([^;]*\\bGL_R8\\b") : c.api === Apis.Vulkan ? c.has("VK_FORMAT_R8_UNORM") && c.has("VK_IMAGE_USAGE_SAMPLED_BIT") : c.has("DXGI_FORMAT_R8_UNORM") && c.has("CreateShaderResourceView \\(")),
         // The 20 × 20 patches of 4 control points; still nothing drawn. (As in the height map chapter: Vulkan and
         // Direct3D 12 programs that draw nothing are not run, so there the grid is found in the code.)
-        "patch-grid": c => onlyClear(c) && c.has("\\bNUM_PATCH_PTS = 4\\b") && c.has("\\brez = 20\\b")
+        // (The numbers, not the course's names for them: 4 points a patch, 20 patches a side.)
+        "patch-grid": c => onlyClear(c) && c.has("\\b\\w+ = 4 ;|\\b\\w+ \\{ 4 \\}") && c.has("\\b\\w+ = 20 ;|\\b\\w+ \\{ 20 \\}|< 20 ;")
             && (c.printed("Loaded 400 patches of 4 control points each") || c.api !== Apis.OpenGL),
         // Every patch one flat quad (levels 1): the valley shallow.
         "tess-evaluation": c => c.drew && at(c, 420, 110, p => greyOf(p, 212, 12)) && at(c, 230, 150, p => greyOf(p, 142)) && at(c, 400, 300, p => greyOf(p, 87, 8))
@@ -165,7 +169,7 @@ export function guestArticles2(): ChapterChecks {
         // The limits printed (llvmpipe's / lavapipe's numbers, Direct3D 12's constants): no visible change.
         "limits": c => darkBlue(c) && limits(c),
         "image-unit": c => darkBlue(c) && limits(c) && (c.api === Apis.D3D12 ? c.has("D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS") && c.has("CreateUnorderedAccessView \\(") : c.has("glBindImageTexture \\( 0 , @ , 0 , GL_FALSE , 0 , GL_(?:READ_WRITE|WRITE_ONLY) , GL_RGBA32F \\)")),
-        "storage-image": c => darkBlue(c) && limits(c) && c.has("VK_DESCRIPTOR_TYPE_STORAGE_IMAGE") && c.has("VK_IMAGE_USAGE_STORAGE_BIT") && c.has("\\bcreateComputeDescriptorSet \\( \\)"),
+        "storage-image": c => darkBlue(c) && limits(c) && c.has("VK_DESCRIPTOR_TYPE_STORAGE_IMAGE") && c.has("VK_IMAGE_USAGE_STORAGE_BIT") && c.has("vkUpdateDescriptorSets \\([^;]*\\)[^]*VK_DESCRIPTOR_TYPE_STORAGE_IMAGE|VK_DESCRIPTOR_TYPE_STORAGE_IMAGE[^]*vkUpdateDescriptorSets \\("),
         // The gradient: red across, green up.
         "compute-shader": c => c.drew && at(c, 0, 0, p => rg(p, 0, 1)) && at(c, 100, 300, p => rg(p, 0.13, 0.5)) && at(c, 400, 300, p => rg(p, 0.5, 0.5))
             && at(c, 699, 300, p => rg(p, 0.87, 0.5)) && at(c, 799, 599, p => rg(p, 1, 0)) && at(c, 400, 0, p => rg(p, 0.5, 1)) && at(c, 400, 599, p => rg(p, 0.5, 0)),
@@ -175,7 +179,8 @@ export function guestArticles2(): ChapterChecks {
     }],
     ["area-lights", {
         // The LTC tables as float textures: no visible change.
-        "ltc-textures": c => darkFloor(c) && c.has("#include \"ltc_matrix\\.hpp\"") && (c.api === Apis.OpenGL ? c.has("\\bloadMTexture \\( \\)") && c.has("\\bloadLUTTexture \\( \\)") && c.has("GL_RGBA32F") : c.api === Apis.Vulkan ? c.has("\\bloadMTexture \\(") && c.has("\\bloadLUTTexture \\(") && c.has("\\bcreateLTCSampler \\(") : c.has("\\bLoadLTCTexture \\( LTC1 ,") && c.has("\\bLoadLTCTexture \\( LTC2 ,")),
+        // (The course's tables LTC1 and LTC2 handed to the texture uploads, by whatever functions.)
+        "ltc-textures": c => darkFloor(c) && c.has("#include \"ltc_matrix\\.hpp\"") && c.has("(?:\\(|,) (?:&? ?)LTC1\\b(?! \\[)") && c.has("(?:\\(|,) (?:&? ?)LTC2\\b(?! \\[)"),
         // The diffuse term: the floor warm, brightest in front of the light, dark near the camera.
         "diffuse": c => c.drew && at(c, 400, 263, burlyWood) && at(c, 400, 380, p => warm(p) && p[0] > 0.45 && p[0] < 0.68)
             && at(c, 400, 420, p => warm(p) && p[0] > 0.28 && p[0] < 0.45) && at(c, 400, 560, p => warm(p) && p[0] > 0.1 && p[0] < 0.22) && at(c, 400, 100, black),

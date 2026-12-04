@@ -1,5 +1,7 @@
 import { matchesAll } from "./internal/regex.js";
+import { classAliases, withClassAliases } from "./Readers/ClassAliases.js";
 import { CppSource } from "./Readers/CppSource.js";
+import { NativeClasses, withMemberFunctions } from "./Readers/MemberFunctions.js";
 
 /** Path.GetFileName on a path with forward slashes. */
 const fileNameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
@@ -11,11 +13,13 @@ const sourceExtensions = [".cpp", ".cc", ".cxx"];
 const cppExtensions = [...sourceExtensions, ".h", ".hpp"];
 const mainFunction = /\b(?:w?WinMain|main)\s*\(/;
 
-/** A class, or a struct with member functions. */
-const hasClass = (code: string): boolean => /\bclass\s+\w+\s*(?::[^{;]*)?\{|\bstruct\s+\w+\s*\{[^}]*\)\s*(?:const\s*)?\{/.test(code);
-
-/** A member function defined outside its class (void Renderer::draw() { … }). */
-const memberDefinition = /^[ \t]*(?:[\w:<>,*&]+[ \t*&]+)*\w+::~?\w+\s*\([^;{]*\)\s*(?:const\s*)?(?::[^{;]*)?\{/m;
+/** The classes a file defines or defines methods of (class Tri { … }, void Tri::draw() { … }). */
+const classNames = (code: string): string[] => [
+  ...new Set([
+    ...matchesAll(/\b(?:class|struct)\s+(\w+)\s*(?:final\s*)?(?::[^{;]*)?\{/g, code),
+    ...matchesAll(/(?<![\w:])(\w+)\s*::\s*~?\w+\s*\([^;{]*\)\s*(?:const\s*)?(?::[^{;]*)?\{/g, code),
+  ].map((m) => m[1]!)),
+];
 
 /** The learner's project: its files by path ("main.cpp", "shaders/shader.vert"), in the order they are shown. */
 export class GpuProject {
@@ -72,12 +76,19 @@ export class GpuProject {
    * LTC1[] = { … }) and free functions but no classes are appended after it, so their arrays and functions are known
    * (the main file's own offsets and lines stay as they are). So are the project's other C++ source files without
    * classes and without a main() of their own (a renderer.cpp with the functions main() calls), with the headers
-   * they include. Member functions defined in other files (void Renderer::draw() { … }) are not: the readers know
-   * the classes of learnopengl's headers (Shader, Model, Mesh), not classes of the learner's own spread over files.
+   * they include. Headers and sources with classes of the learner's own (struct Tri with draw(), declared in tri.h
+   * and defined in tri.cpp) are read too, their methods as free functions (MemberFunctions); learnopengl's classes,
+   * which the readers have themselves (Shader, Model, Mesh – also under the learner's own names, ClassAliases), are not.
    */
   mainText(): string {
     const main = this.mainFile;
     const text = this.files.get(main) ?? "";
+    const aliases = classAliases(this.cppFiles.map(([, v]) => CppSource.blankComments(v)));
+    // A file with one of learnopengl's classes (or the learner's under another name) is the readers' own.
+    const readersOwn = (code: string): boolean => {
+      const names = classNames(code);
+      return names.some((n) => NativeClasses.has(n) || aliases.classes.has(n));
+    };
     const seen = new Set<string>([main]);
     let appended = "";
     const headers = (source: string): void => {
@@ -86,9 +97,9 @@ export class GpuProject {
         if (path === null || seen.has(path)) continue;
         seen.add(path);
         const code = CppSource.blankComments(this.files.get(path)!);
-        // A header with classes (learnopengl's Shader, Model, Mesh: the reader has them itself) is not read; data and
-        // free functions (assimp_glm_helpers.h's ConvertMatrixToGLMFormat) are.
-        if (hasClass(code)) continue;
+        // A header with learnopengl's classes (Shader, Model, Mesh: the reader has them itself) is not read; data,
+        // free functions (assimp_glm_helpers.h's ConvertMatrixToGLMFormat) and the learner's own classes are.
+        if (readersOwn(code)) continue;
         appended += "\n// ---- " + m[1] + " ----\n" + code;
       }
     };
@@ -96,12 +107,13 @@ export class GpuProject {
     for (const [path, source] of this.files) {
       if (seen.has(path) || !sourceExtensions.some((e) => path.endsWith(e))) continue;
       const code = CppSource.blankComments(source);
-      if (mainFunction.test(code) || hasClass(code) || memberDefinition.test(code)) continue;
+      if (mainFunction.test(code) || readersOwn(code)) continue;
       seen.add(path);
       headers(source);
       appended += "\n// ---- " + path + " ----\n" + code;
     }
-    return appended.length === 0 ? text : text + "\n" + appended;
+    const whole = appended.length === 0 ? text : text + "\n" + appended;
+    return withMemberFunctions(withClassAliases(whole, aliases));
   }
 
   /** The C++ sources (.cpp, .cc, .cxx, .h and .hpp files). */

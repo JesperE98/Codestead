@@ -289,7 +289,8 @@ export class FrameRecorder {
         ...o, stencilRef: this.stencilRef, bound: new Map(this.bound), state: this.device?.snapshot() ?? null,
       }));
     };
-    switch (name) {
+    // A model's draw method by the program's own name (Render, draw …) is its Draw.
+    switch (name.startsWith(".") && this.source.drawMethods.has(name.slice(1)) ? ".Draw" : name) {
       case "SetWindowTextW": case "SetWindowTextA": case "SetWindowText": case "glfwSetWindowTitle":
         if (args.length >= 2) {
           // The title the program sets while it runs (the frame's counts: "drawn: 37 / 101").
