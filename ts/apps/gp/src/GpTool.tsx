@@ -770,9 +770,12 @@ function args(m: CheckMessage): Record<string, string> {
   return Object.fromEntries(m.args);
 }
 
-/** A hint's arguments, with the ones that are text keys themselves (check.area.top) in the learner's language. */
+/** Arguments of a hint that are text keys themselves: where in the picture (check.area.top), a state (check.state.depthTest). */
+const hintArgKeys: readonly string[] = ["area", "state"];
+
+/** A hint's arguments, with the ones that are text keys themselves in the learner's language. */
 function hintArgs(m: CheckMessage, w: { t(key: string): string }): Record<string, string> {
-  return Object.fromEntries([...m.args].map(([k, v]) => [k, v.startsWith("check.area.") ? w.t(v) : v]));
+  return Object.fromEntries([...m.args].map(([k, v]) => [k, hintArgKeys.includes(k) && v.startsWith("check.") ? w.t(v) : v]));
 }
 
 function errorMessage(e: unknown): string {
