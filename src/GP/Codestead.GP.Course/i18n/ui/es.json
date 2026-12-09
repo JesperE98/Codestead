@@ -362,7 +362,7 @@
   "yourProject.buildRunToast": "Nada que pegar: compila y ejecuta el programa en tu IDE y después marca la tarea como hecha.",
   "ide.missing": "No se encontró junto a tu archivo principal: {files}",
   "ide.buildFailed": "No se pudo leer tu código aquí: {file}, línea {line}: {message}",
-  "check.hint.notYetVisible": "Todavía no se ve nada de este paso en la imagen (a los {time} s): se ve como antes del paso.",
+  "check.hint.notYetVisible": "Todavía no se ve nada de esta tarea en la imagen (a los {time} s): se ve como antes.",
   "check.hint.pictureDiffers": "La imagen difiere de la solución del curso a los {time} s: alrededor del {percent} % de los píxeles, sobre todo {area}.",
   "check.hint.title": "El título de la ventana debería ser «{expected}»; tu programa muestra «{yours}».",
   "check.hint.printed": "Tu programa todavía no imprime lo que espera este paso, por ejemplo: {expected}",

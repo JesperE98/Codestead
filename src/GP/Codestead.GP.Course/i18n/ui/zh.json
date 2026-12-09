@@ -362,7 +362,7 @@
   "yourProject.buildRunToast": "没有可粘贴的内容：在 IDE 中构建并运行程序，然后把任务标记为完成。",
   "ide.missing": "在主文件旁边没有找到：{files}",
   "ide.buildFailed": "这里无法读取你的代码：{file}，第 {line} 行：{message}",
-  "check.hint.notYetVisible": "画面中还看不到这一步的任何变化（{time} 秒时）：它和这一步之前一样。",
+  "check.hint.notYetVisible": "画面中还看不到这项任务的任何变化（{time} 秒时）：它和之前一样。",
   "check.hint.pictureDiffers": "在 {time} 秒时，画面与课程的解答不同：大约 {percent}% 的像素，主要在{area}。",
   "check.hint.title": "窗口标题应为“{expected}”；你的程序显示的是“{yours}”。",
   "check.hint.printed": "你的程序还没有输出这一步期望的内容，例如：{expected}",
