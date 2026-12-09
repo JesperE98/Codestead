@@ -42,5 +42,16 @@ describe("ExplainTests", () => {
     const report = ProjectChecker.check(new ProjectRead(project, []), "hello-triangle", "opengl");
     expect(report.tasks.filter((t) => t.passed).every((t) => t.hint === null)).toBe(true);
     expect(report.tasks.find((t) => t.taskId === "draw")?.hint?.key).toBe("check.hint.notYetVisible");
+    // Only the step the learner is on: the later steps and the exercises are not started yet.
+    expect(report.tasks.filter((t) => t.hint !== null).map((t) => t.taskId)).toEqual(["draw"]);
+  });
+
+  itNeeds(["opengl"], "när alla steg är klara förklaras varje övning som inte är klar", () => {
+    const steps = GpCourse.tasks("hello-triangle", "opengl");
+    const project = solvedFirst("opengl", "hello-triangle", steps.length);
+    const report = ProjectChecker.check(new ProjectRead(project, []), "hello-triangle", "opengl");
+    const open = report.tasks.filter((t) => !t.passed && t.checkable);
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.every((t) => t.hint !== null)).toBe(true);
   });
 });

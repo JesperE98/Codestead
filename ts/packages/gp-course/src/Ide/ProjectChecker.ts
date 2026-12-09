@@ -59,12 +59,21 @@ function checkRead(read: ProjectRead, chapterId: string, api: string, cancel?: A
     );
   for (const note of context.scene?.notes.filter((n) => n.level !== NoteLevel.Info) ?? [])
     messages.push(new CheckMessage("sim." + note.key, note.args, note.level === NoteLevel.Error));
-  const results: TaskResult[] = [];
-  for (const task of tasks) {
+  const checked = tasks.map((task) => {
     cancel?.throwIfAborted();
     const check = TaskChecks.for(chapterId, task.id);
-    const passed = check !== null && safe(check, context);
-    const hint = check !== null && !passed ? hintFor(context, chapterId, task.id) : null;
+    return { task, check, passed: check !== null && safe(check, context) };
+  });
+  // Explained: the first step not solved (the one the learner is on – the later ones are not started, and comparing
+  // them with the course's picture says only that), and, once every step is solved, each exercise not solved (they
+  // each start from the steps' result).
+  const steps = new Set(GpCourse.tasks(chapterId, api).map((t) => t.id));
+  const firstStep = checked.find((x) => steps.has(x.task.id) && x.check !== null && !x.passed)?.task.id;
+  const results: TaskResult[] = [];
+  for (const { task, check, passed } of checked) {
+    cancel?.throwIfAborted();
+    const explained = check !== null && !passed && (steps.has(task.id) ? task.id === firstStep : firstStep === undefined);
+    const hint = explained ? hintFor(context, chapterId, task.id) : null;
     results.push(new TaskResult(task.id, GpCourse.taskKey(chapterId, task.id, api), passed, check !== null, hint));
   }
   cancel?.throwIfAborted();

@@ -362,7 +362,7 @@
   "yourProject.buildRunToast": "Inget att klistra in: bygg och kör programmet i din IDE och markera sedan uppgiften som klar.",
   "ide.missing": "Hittades inte bredvid din huvudfil: {files}",
   "ide.buildFailed": "Din kod kunde inte läsas här: {file}, rad {line}: {message}",
-  "check.hint.notYetVisible": "Inget av det här steget syns i bilden än (vid {time} s): den ser ut som före steget.",
+  "check.hint.notYetVisible": "Inget av den här uppgiften syns i bilden än (vid {time} s): den ser ut som förut.",
   "check.hint.pictureDiffers": "Bilden skiljer sig från kursens lösning vid {time} s: ungefär {percent} % av pixlarna, mest {area}.",
   "check.hint.title": "Fönstrets titel ska vara ”{expected}”, ditt program visar ”{yours}”.",
   "check.hint.printed": "Ditt program skriver inte ut det steget förväntar sig än, till exempel: {expected}",
