@@ -96,8 +96,9 @@ export function draw(r: D3D12Reader): void {
   const draws = src.calls(".DrawInstanced");
   const indexedDraws = src.calls(".DrawIndexedInstanced");
   // A Model (learnopengl's Model class ported): m_model.Draw(m_commandList.Get()) draws its meshes.
-  // (Through a member or a pointer too: entity.pModel->Draw(commandList) – the member's declared type.)
-  const modelDraw = src.calls(".Draw").find((c) => recorded(c) && c.target !== null
+  // (Through a member or a pointer too: entity.pModel->Draw(commandList) – the member's declared type. And by the
+  // program's own name for the method: m_model.Render(...), CppSource.drawMethods.)
+  const modelDraw = [...src.drawMethods].flatMap((m) => src.calls("." + m)).sort((a, b) => a.offset - b.offset).find((c) => recorded(c) && c.target !== null
     && (src.declaredType(/(\w+)\s*(?:\[[^\]]*\])?\s*$/.exec(c.target)?.[1] ?? "") ?? "").includes("Model")) ?? null;
   // With a PopulateCommandList, only what it records is drawn (a Mesh::Draw nobody calls yet draws nothing).
   const recordsHere = src.functions.has("PopulateCommandList");

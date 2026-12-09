@@ -32,6 +32,13 @@ import { registerReader } from "./ReaderRegistry.js";
 import { StbImage } from "./StbImage.js";
 
 const CallStart = /(?<![\w.>])(?<name>gl[A-Z]\w*|glfw[A-Z]\w*|gladLoadGL(?:Loader)?|memcpy)\s*\(|(?<![\w.>])(?<obj>[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\[[^\[\]]*\])*)\s*(?:\.|->)\s*(?<method>use|setFloat|setInt|setBool|setVec2|setVec3|setVec4|setMat2|setMat3|setMat4|Draw)\s*\(/g;
+
+/** CallStart with the program's own names for a model's draw method too (CppSource.drawMethods: Render, draw …). */
+function callStartFor(src: CppSource): RegExp {
+  const own = [...src.drawMethods].filter((m) => m !== "Draw");
+  if (own.length === 0) return CallStart;
+  return new RegExp(CallStart.source.replace("|Draw)", `|Draw|${own.join("|")})`), "g");
+}
 const AssignRe = /^(?:[A-Za-z_][\w:<>]*(?:\s*[*&]+\s*|\s+))*(?<lhs>[A-Za-z_]\w*(?:(?:\.|->)\w+|\[[^\]=]*\])*)\s*=(?!=)\s*(?<rhs>[\s\S]+)$/;
 const ModelRe = /^Model\s+(?<name>\w+)\s*\(\s*"(?<path>[^"]+)"/;
 const ComputeClassRe = /^ComputeShader\s+(?<name>\w+)\s*\(\s*"(?<cs>[^"]+)"/;
@@ -63,6 +70,10 @@ export class GlReader {
 
   /** @internal */ readonly project: GpuProject;
   /** @internal */ readonly src: CppSource;
+  private callStartField: RegExp | null = null;
+  private get callStart(): RegExp {
+    return (this.callStartField ??= callStartFor(this.src));
+  }
   /** @internal */ readonly scene = new Scene({ api: Apis.OpenGL });
   /** @internal */ readonly gl = new GlState();
   /** @internal */ inLoop = false;
@@ -104,6 +115,7 @@ export class GlReader {
     this.project = project;
     const main = project.mainFile;
     this.src = new CppSource(main, project.mainText());
+    this.src.classSources = project.cppFiles.filter(([k]) => k !== main).map(([k, v]) => new CppSource(k, v));
     this.images = StbImage.all(this.src, project, this.scene);
     this.env = new CppExec(this.src, time, null, this.scene);
     const runner = this.env.runner;
@@ -441,7 +453,7 @@ export class GlReader {
   /** The API calls (gl*, glfw*, Shader methods) in a piece of code, without running its C++ again. */
   private apiCalls(text: string, offset: number): void {
     this.statementOffset = offset;
-    for (const m of matchesAll(CallStart, text)) {
+    for (const m of matchesAll(this.callStart, text)) {
       const open = m.index + m[0].length - 1;
       const close = CppSource.matchBracket(text, open);
       if (close < 0) continue;
@@ -523,7 +535,7 @@ export class GlReader {
     let lhs: string | null = null;
     const assign = AssignRe.exec(text);
     if (assign !== null && !text.startsWith("return")) lhs = assign.groups!["lhs"]!;
-    for (const m of matchesAll(CallStart, text)) {
+    for (const m of matchesAll(this.callStart, text)) {
       const open = m.index + m[0].length - 1;
       const close = CppSource.matchBracket(text, open);
       if (close < 0) continue;

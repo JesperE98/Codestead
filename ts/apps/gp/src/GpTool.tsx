@@ -606,6 +606,8 @@ export class GpTool implements LearningTool {
       else if (this.checking) state = TaskState.Checking;
       else if (result !== undefined && !result.passed && result.checkable) {
         state = TaskState.NotYet;
+        // What the program still does differently from the course's solution, when the simulator can tell.
+        if (result.hint !== null) messages.push(w.t(result.hint.key, hintArgs(result.hint, w)));
         messages.push(w.t("yourProject.notYetHelp"));
       } else state = TaskState.Open;
       return { index: i, title: taskTitle(CourseText.taskText(this.chapter, task.id, w.lang, this.shownApi)), state, messages };
@@ -766,6 +768,11 @@ export class GpTool implements LearningTool {
 
 function args(m: CheckMessage): Record<string, string> {
   return Object.fromEntries(m.args);
+}
+
+/** A hint's arguments, with the ones that are text keys themselves (check.area.top) in the learner's language. */
+function hintArgs(m: CheckMessage, w: { t(key: string): string }): Record<string, string> {
+  return Object.fromEntries([...m.args].map(([k, v]) => [k, v.startsWith("check.area.") ? w.t(v) : v]));
 }
 
 function errorMessage(e: unknown): string {

@@ -51,6 +51,12 @@ const FunctionHead = /(?<![\w.>])(?<name>[A-Za-z_]\w*)\s*\((?<params>[^;{}()]*(?
 const FunctionMacroRe = /^[ \t]*#[ \t]*define[ \t]+(\w+)\(([^)]*)\)[ \t]*([^\n]*?)[ \t]*$/gm;
 const ApiCallRe = /\b(?!glGetError\b)(?:gl[A-Z]\w*|glfw[A-Z]\w*|vk[A-Z]\w*)\s*\(|(?:\.|->)\s*(?:use|setFloat|setInt|setBool|setVec2|setVec3|setVec4|setMat2|setMat3|setMat4|Draw)\s*\(/;
 const CalledRe = /(?<![\w.>])([A-Za-z_]\w*)\s*\(/g;
+/** A draw call of any API (what a model's or mesh's draw method ends in). */
+const DrawApiRe = /\b(?:glDraw\w*|vkCmdDraw\w*|DrawIndexedInstanced|DrawInstanced)\s*\(/;
+/** A call of a function or a method, by its name. */
+const AnyCallRe = /(?<![\w])([A-Za-z_]\w*)\s*\(/g;
+/** A method call: the object (through members, pointers and indices) and the method. */
+const MemberCallRe = /(?<![\w.>])([A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\[[^\[\]]*\])*)\s*(?:\.|->)\s*([A-Za-z_]\w*)\s*\(/g;
 
 // ---------- CppSource.Values.cs ----------
 const ChronoRe = /(?:std::)?chrono::duration\s*<[^;]*?>\s*\([^;]*?\)\s*\.\s*count\s*\(\s*\)/g;
@@ -396,6 +402,66 @@ export class CppSource {
     return result;
   }
 
+  private drawMethodsField: ReadonlySet<string> | null = null;
+
+  /**
+   * The project's class headers (learnopengl's model.h and mesh.h), which the program text leaves out because the
+   * readers have those classes themselves: only read for what the learner named their methods ({@link drawMethods}).
+   */
+  classSources: readonly CppSource[] = [];
+
+  /**
+   * What a model's draw method is called in this program: learnopengl's Draw, and every method the program calls on a
+   * Model (ourModel.Render(shader), entity.pModel->draw(cmd)) that draws – itself or through what it calls
+   * (meshes[i].Render(shader) → glDrawElements). The learner names the Model class's methods as they like.
+   */
+  get drawMethods(): ReadonlySet<string> {
+    if (this.drawMethodsField !== null) return this.drawMethodsField;
+    const names = new Set<string>(["Draw"]);
+    const sources: CppSource[] = [this, ...this.classSources];
+    const defined = (func: string): boolean => sources.some((s) => s.functions.has(func));
+    const reaches = new Map<string, boolean>();
+    const draws = (func: string): boolean => {
+      const known = reaches.get(func);
+      if (known !== undefined) return known;
+      reaches.set(func, false); // recursion: no draw until proven
+      let result = false;
+      for (const s of sources) {
+        for (const f of s.functions.has(func + "#2") ? s.overloadsOf(func) : [func]) {
+          const body = s.functionBody(f);
+          if (body === null) continue;
+          if (DrawApiRe.test(body)) result = true;
+          else
+            for (const m of matchesAll(AnyCallRe, body)) {
+              const callee = m[1]!;
+              if (callee !== func && defined(callee) && draws(callee)) {
+                result = true;
+                break;
+              }
+            }
+          if (result) break;
+        }
+        if (result) break;
+      }
+      reaches.set(func, result);
+      return result;
+    };
+    for (const m of matchesAll(MemberCallRe, this.code)) {
+      const method = m[2]!;
+      if (names.has(method) || !defined(method)) continue;
+      const last = /(\w+)\s*(?:\[[^\]]*\])?\s*$/.exec(m[1]!)?.[1] ?? "";
+      if (!(this.declaredType(last) ?? "").includes("Model")) continue;
+      if (draws(method)) names.add(method);
+    }
+    return (this.drawMethodsField = names);
+  }
+
+  /** A call of one of this program's model draw methods in a piece of code ({@link drawMethods}). */
+  callsDrawMethod(code: string): boolean {
+    for (const m of matchesAll(/(?:\.|->)\s*([A-Za-z_]\w*)\s*\(/g, code)) if (this.drawMethods.has(m[1]!)) return true;
+    return false;
+  }
+
   private readonly callsApiCache = new Map<string, boolean>();
 
   /**
@@ -422,7 +488,7 @@ export class CppSource {
     let result = false;
     const body = this.functionBody(func);
     if (body !== null) {
-      result = ApiCallRe.test(body);
+      result = ApiCallRe.test(body) || this.callsDrawMethod(body);
       if (!result)
         for (const m of matchesAll(CalledRe, body)) {
           const callee = m[1]!;
@@ -441,7 +507,7 @@ export class CppSource {
    * functions, no images loaded, no shader or model objects made, no macros – the C++ runner can run it as a whole.
    */
   isPureLoop(code: string): boolean {
-    if (ApiCallRe.test(code) || code.includes("stbi_") || code.includes("memcpy") || /\b(?:Shader|Model)\s+\w+\s*\(/.test(code) || /\b(?:return|goto)\b/.test(code)) return false;
+    if (ApiCallRe.test(code) || this.callsDrawMethod(code) || code.includes("stbi_") || code.includes("memcpy") || /\b(?:Shader|Model)\s+\w+\s*\(/.test(code) || /\b(?:return|goto)\b/.test(code)) return false;
     for (const m of matchesAll(CalledRe, code)) {
       const callee = m[1]!;
       if (this.functionMacros.has(callee) || (this.functions.has(callee) && this.callsApi(callee))) return false;

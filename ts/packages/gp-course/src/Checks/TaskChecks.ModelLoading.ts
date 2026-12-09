@@ -25,31 +25,47 @@ export function textureUpright(c: CheckContext): boolean {
   return given(c.pixel(380.5 / 800, 215.5 / 600), ocean) && given(c.pixel(437.5 / 800, 220.5 / 600), ocean);
 }
 
+
+// What the mesh's structs, members and functions are called is the learner's choice: the checks look at what they
+// hold and do.
+const VEC3 = "(?:glm :: )?vec3|XMFLOAT3";
+const VEC2 = "(?:glm :: )?vec2|XMFLOAT2";
+/** A vertex: a position and a normal (3 floats each) and texture coordinates (2), in that order (the attributes' offsets). */
+const VERTEX = `struct \\w+ \\{ (?:${VEC3}) \\w+ ; (?:${VEC3}) \\w+ ; (?:${VEC2}) \\w+ ;`;
+/** A list of 32-bit indices. */
+const INDICES = "std :: vector < (?:unsigned int|unsigned|GLuint|uint32_t|UINT) > \\w+";
+/** A vector of any element type taken by value or by reference (a parameter). */
+const VECTOR_PARAM = "(?:const )?std :: vector < [^<>;,]+ > (?:const )?&? ?\\w+";
+
 export function modelLoading(): ChapterChecks {
   return [
     ["mesh", {
-        // OpenGL (mesh.h)
-        "vertex-struct": c => c.built && c.has("struct Vertex \\{[^}]*Position[^}]*Normal[^}]*TexCoords") && c.has("struct Texture \\{"),
+        // OpenGL (mesh.h): a vertex, and a texture with its type and path (two strings)
+        "vertex-struct": c => c.built && c.has(VERTEX) && c.has("struct \\w+ \\{[^}]*std :: string \\w+ ;[^}]*std :: string \\w+ ;"),
         "mesh-data": c => c.built && (c.api === "vulkan"
-            ? c.has("std::vector< ?uint32_t ?> indices")
-            : c.has("Mesh \\( std::vector< ?Vertex ?> vertices") && c.has("setupMesh \\( \\) ;")),
+            ? c.has(INDICES)
+            // a constructor taking the vertices, the indices and the textures, which sets up the buffers (a call)
+            : c.has(`\\w+ \\( ${VECTOR_PARAM} , ${VECTOR_PARAM} , ${VECTOR_PARAM} \\) \\{[^}]*\\w+ \\( \\) ;`)),
         "setup-mesh": c => c.built && (c.api === "d3d12"
-            ? c.has("m_indexBufferView \\. Format = DXGI_FORMAT_R32_UINT")
-            : c.has("offsetof \\( Vertex , Normal \\)") && c.has("glBufferData \\( GL_ELEMENT_ARRAY_BUFFER")),
+            ? c.has("\\. Format = DXGI_FORMAT_R32_UINT")
+            : c.has("offsetof \\( \\w+ , \\w+ \\)") && c.has("gl(?:Named)?BufferData \\( (?:GL_ELEMENT_ARRAY_BUFFER|@)")),
         "draw-mesh": c => c.built && (c.api === "d3d12"
             ? c.has("DrawIndexedInstanced \\(")
             : c.has("glDrawElements \\( GL_TRIANGLES , @ , GL_UNSIGNED_INT")),
-        // Vulkan
+        // Vulkan: the vertex with its material index (an unsigned integer attribute); DirectX 12: a vertex as OpenGL's
         "vertex": c => c.built && (c.api === "vulkan"
-            ? c.has("uint32_t materialIndex ;") && c.has("VK_FORMAT_R32_UINT")
-            : c.has("struct Vertex \\{[^}]*position[^}]*normal[^}]*texCoord")),
-        "vertex-equality": c => c.built && c.has("bool operator== \\( const Vertex &") && c.has("struct hash< ?Vertex ?>"),
-        "vertex-buffer": c => c.built && c.has("copyBuffer \\( stagingBuffer , vertexBuffer"),
-        "index-buffer": c => c.built && c.has("copyBuffer \\( stagingBuffer , indexBuffer"),
+            ? c.has("VK_FORMAT_R32_UINT") && c.hasInShaders("\\bin uint \\w+")
+            : c.has(VERTEX)),
+        // two vertices compared member by member, and a hash of a vertex (std::hash, or a hasher of its own)
+        "vertex-equality": c => c.built && c.has("bool operator == \\( (?:const )?\\w+ (?:const )?&")
+            && c.has("struct hash < \\w+ >|size_t operator \\( \\) \\( (?:const )?\\w+ (?:const )?&"),
+        // the vertex and index buffers in device local memory, filled by a copy from a staging buffer
+        "vertex-buffer": c => c.built && c.has("vkCmdCopyBuffer \\(") && c.has("VK_BUFFER_USAGE_VERTEX_BUFFER_BIT"),
+        "index-buffer": c => c.built && c.has("vkCmdCopyBuffer \\(") && c.has("VK_BUFFER_USAGE_INDEX_BUFFER_BIT"),
         "draw": c => c.drew && c.has("VK_INDEX_TYPE_UINT32") && c.has("vkCmdDrawIndexed \\("),
-        // DirectX 12
-        "mesh-class": c => c.built && c.has("class Mesh \\{") && c.has("std::vector< ?Vertex ?> vertices"),
-        "mesh-textures": c => c.built && c.has("\"texture_diffuse\" , \"texture_specular\"") && c.has("CreateShaderResourceView"),
+        // DirectX 12: a class holding the vertices and the 32-bit indices
+        "mesh-class": c => c.built && c.has(`(?:class|struct) \\w+ \\{[\\s\\S]*${INDICES} ;`) && c.has("std :: vector < \\w+ > \\w+ ;"),
+        "mesh-textures": c => c.built && c.has("\"texture_diffuse\"") && c.has("\"texture_specular\"") && c.has("CreateShaderResourceView"),
     }],
     ["model", {
         "load-model": c => c.api === "vulkan"
@@ -57,15 +73,17 @@ export function modelLoading(): ChapterChecks {
             : c.built && c.has("ReadFile \\( @ , [^;]*aiProcess_Triangulate") && c.has("\\w+ \\( @ -> mRootNode , @ \\)"),
         "process-node": c => c.built && c.has("\\w+ \\( @ -> mChildren \\[ @ \\] , @ \\)"),
         "process-mesh": c => c.built && c.has("-> mVertices \\[ @ \\]") && c.has("mIndices \\[ @ \\]"),
-        "texture-from-file": c => c.built && c.has("TextureFromFile \\([^)]*\\) \\{[^}]*gl(?:Gen|Create)Textures"),
+        // a function that loads an image file into a new texture, whatever it is called
+        "texture-from-file": c => c.built
+            && c.functionsWith("gl(?:Gen|Create)Textures[\\s\\S]*stbi_load|stbi_load[\\s\\S]*gl(?:Gen|Create)Textures").length > 0,
         "material-textures": c => c.api === "vulkan"
             ? c.drew && c.hasInShaders("flat in uint") && poleIsIce(c) && textureUpright(c)
-            : c.built && c.has("\\( @ , aiTextureType_DIFFUSE , \"texture_diffuse\" \\)"),
-        "draw-model": c => c.drew && poleIsIce(c) && textureUpright(c) && c.has("(?:\\.|->) Draw \\("),
-        // Vulkan
-        "textures": c => c.built && c.has("stbi_load \\( PLANET_DIFFUSE_PATH \\. c_str \\( \\)") && c.has("stbi_load \\( RINGS_DIFFUSE_PATH \\. c_str \\( \\)"),
-        "descriptors": c => c.built && c.has("VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER") && c.has("descriptorWrites \\[ 1 \\+ i \\] \\. dstBinding"),
-        "specular-maps": c => c.built && c.has("_SPECULAR_PATH \\. c_str \\( \\)"),
+            : c.built && c.has("\\( @ , aiTextureType_DIFFUSE , @ \\)"),
+        "draw-model": c => c.drew && poleIsIce(c) && textureUpright(c),
+        // Vulkan: both models' diffuse images loaded, the descriptors, the specular images
+        "textures": c => c.built && c.has("stbi_load \\(") && c.has("[(,] PLANET_DIFFUSE_PATH\\b") && c.has("[(,] RINGS_DIFFUSE_PATH\\b"),
+        "descriptors": c => c.built && c.has("VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER") && c.has("\\. dstBinding = (?:static_cast < \\w+ > \\( )?(?:1 \\+ \\w+|\\w+ \\+ 1)\\b"),
+        "specular-maps": c => c.built && c.has("[(,] \\w+_SPECULAR_PATH\\b"),
         // every API: the exercise
         "lighting": c => c.drew && c.hasInShaders("reflect \\(") && c.hasInShaders("pow \\(") && c.hasInShaders("(?i)specular"),
     }],

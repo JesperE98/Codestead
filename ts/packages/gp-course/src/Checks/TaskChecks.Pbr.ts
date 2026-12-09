@@ -1,5 +1,6 @@
 import { type Rgba } from "../CheckContext.js";
 import { type ChapterChecks } from "./TaskChecks.PerApi.js";
+import { likeCourse } from "./CourseState.js";
 import { at } from "./TaskChecks.AdvancedOpenGL.js";
 
 // PBR: learnopengl's 7 × 7 spheres (rows metallic, columns roughness) lit by four lights, then by the environment
@@ -38,7 +39,7 @@ export function pbr(): ChapterChecks {
         // Reinhard and gamma: brighter, softer spheres.
         "tone-map": c => c.drew && at(c, 153, 53, p => p[0] > 0.2 && p[0] < 0.34) && at(c, 153, 547, p => p[0] > 0.55 && p[0] < 0.7),
         // The material from the maps: grey steel and orange rust on the centre sphere, the clear colour around.
-        "textured": c => c.drew && c.hasInShaders("albedoMap") && at(c, 377, 327, steel) && at(c, 450, 330, p => rust(p, 0.33, 0.56)) && at(c, 20, 20, p => p[0] < 0.15),
+        "textured": c => c.drew && likeCourse(c, "pbr-lighting", "textured") && at(c, 377, 327, steel) && at(c, 450, 330, p => rust(p, 0.33, 0.56)) && at(c, 20, 20, p => p[0] < 0.15),
     }],
     ["diffuse-irradiance", {
         // The environment cube map as the background: sky above, ground below; the spheres unchanged.
@@ -56,7 +57,7 @@ export function pbr(): ChapterChecks {
         // The split sum: the spheres reflect the environment (green and blue on the smooth ones), the sky behind them.
         "specular": c => c.drew && at(c, 153, 547, p => p[1] > 0.15 && p[2] > 0.15) && at(c, 60, 60, sky),
         // The material from the maps, lit by the environment: steel and rust in front of the sky.
-        "textured": c => c.drew && c.hasInShaders("albedoMap") && at(c, 377, 327, steel) && at(c, 450, 330, p => rust(p, 0.46, 0.7)) && at(c, 20, 20, sky),
+        "textured": c => c.drew && likeCourse(c, "specular-ibl", "textured") && at(c, 377, 327, steel) && at(c, 450, 330, p => rust(p, 0.46, 0.7)) && at(c, 20, 20, sky),
     }],
   ];
 }

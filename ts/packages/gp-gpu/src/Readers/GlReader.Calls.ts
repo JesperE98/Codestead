@@ -732,7 +732,7 @@ export function shaderMethod(r: GlReader, obj: string, method: string, a: readon
     const modelName = r.eval(obj)?.fields?.get(ModelMark)?.text ?? null;
     obj = modelName !== null ? modelName : r.resolveAlias(/(\w+)$/.exec(obj)?.[1] ?? "");
   }
-  const model = method === "Draw" ? r.models.get(obj) : undefined;
+  const model = r.src.drawMethods.has(method) ? r.models.get(obj) : undefined;
   if (model !== undefined) {
     drawModel(r, model.model, model.path, a.length > 0 ? r.obj(a[0]!) : "", line);
     return;
