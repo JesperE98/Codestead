@@ -362,7 +362,7 @@
   "yourProject.buildRunToast": "貼り付けるものはありません。IDE でプログラムをビルドして実行し、課題を完了にしてください。",
   "ide.missing": "メインファイルの近くに見つかりません：{files}",
   "ide.buildFailed": "ここではコードを読み取れませんでした：{file}、{line} 行目：{message}",
-  "check.hint.notYetVisible": "このステップの変化はまだ画面に現れていません（{time} 秒時点）：ステップ前と同じ見た目です。",
+  "check.hint.notYetVisible": "このタスクの変化はまだ画面に現れていません（{time} 秒時点）：前と同じ見た目です。",
   "check.hint.pictureDiffers": "{time} 秒時点の画面がコースの解答と異なります：ピクセルの約 {percent}%、主に{area}です。",
   "check.hint.title": "ウィンドウのタイトルは「{expected}」のはずですが、プログラムは「{yours}」を表示しています。",
   "check.hint.printed": "このステップで期待される出力がまだありません。例：{expected}",

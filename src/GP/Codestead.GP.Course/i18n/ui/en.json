@@ -362,7 +362,7 @@
   "yourProject.buildRunToast": "Nothing to paste: build and run the program in your IDE, then mark the task as done.",
   "ide.missing": "Not found next to your main file: {files}",
   "ide.buildFailed": "Your code could not be read here: {file}, line {line}: {message}",
-  "check.hint.notYetVisible": "Nothing of this step shows in the picture yet (at {time} s): it looks as it did before the step.",
+  "check.hint.notYetVisible": "Nothing of this task shows in the picture yet (at {time} s): it looks as it did before.",
   "check.hint.pictureDiffers": "The picture differs from the course's solution at {time} s: about {percent} % of the pixels, mostly {area}.",
   "check.hint.title": "The window's title should be “{expected}”; your program shows “{yours}”.",
   "check.hint.printed": "Your program does not print what this step expects yet, for example: {expected}",

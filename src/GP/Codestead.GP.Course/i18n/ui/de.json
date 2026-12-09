@@ -362,7 +362,7 @@
   "yourProject.buildRunToast": "Nichts einzufügen: Baue das Programm in deiner IDE, führe es aus und markiere die Aufgabe dann als erledigt.",
   "ide.missing": "Nicht neben deiner Hauptdatei gefunden: {files}",
   "ide.buildFailed": "Dein Code konnte hier nicht gelesen werden: {file}, Zeile {line}: {message}",
-  "check.hint.notYetVisible": "Von diesem Schritt ist im Bild noch nichts zu sehen (bei {time} s): Es sieht aus wie vor dem Schritt.",
+  "check.hint.notYetVisible": "Von dieser Aufgabe ist im Bild noch nichts zu sehen (bei {time} s): Es sieht aus wie vorher.",
   "check.hint.pictureDiffers": "Das Bild weicht bei {time} s von der Lösung des Kurses ab: etwa {percent} % der Pixel, vor allem {area}.",
   "check.hint.title": "Der Fenstertitel sollte „{expected}“ lauten; dein Programm zeigt „{yours}“.",
   "check.hint.printed": "Dein Programm gibt noch nicht aus, was dieser Schritt erwartet, zum Beispiel: {expected}",
